@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useReplay } from './hooks/useReplay';
 import { parseReplayLink, REPLAY_LINK_LEAD_SECONDS, withoutReplayLink } from './lib/replayLink';
@@ -20,6 +20,7 @@ import type {
 import { FilterPanel } from './components/FilterPanel';
 import { TramPopup } from './components/TramPopup';
 import { TramCard } from './components/TramCard';
+import { VehicleSheet } from './components/VehicleSheet';
 import { StopPopup } from './components/StopPopup';
 import { TrafficLightPopup } from './components/TrafficLightPopup';
 import { VersionBadge } from './components/VersionBadge';
@@ -406,6 +407,17 @@ function App() {
     }
   }, [isDetailCollapsed, isMobile]);
 
+  // A phone shows a vehicle folded first: it was picked off the map, and the map
+  // is where it is. Not when a scheduled trip's vehicle turns up, though — the
+  // reader may be in the middle of its stops. Laid out before painting, so the
+  // full sheet never flashes past.
+  const wasScheduledRef = useRef(false);
+  useLayoutEffect(() => {
+    if (isMobile && trackedVehicleId !== null && !wasScheduledRef.current) setIsDetailCollapsed(true);
+    wasScheduledRef.current = selection?.kind === 'scheduledTrip';
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new pick folds the sheet
+  }, [trackedVehicleId, selectedKey, isMobile]);
+
   useEdgeSwipe({
     filterCollapsed: isFilterCollapsed,
     setFilterCollapsed: setIsFilterCollapsed,
@@ -612,8 +624,6 @@ function App() {
     ? openStop.stop.name
     : selectedJunction
     ? selectedJunction.properties.junction
-    : selectedVehicle
-    ? selectedTripDetails?.headsign || `Line ${selectedVehicle.desi}`
     : null;
 
   // What the map is told, grouped by what it is about. Assembled here rather
@@ -741,8 +751,9 @@ function App() {
         />
       )}
 
-      {/* Floating top-center tram telemetry card */}
-      {trackedVehicle && (
+      {/* Floating top-center tram telemetry card. A phone has the same in its
+          vehicle sheet, except in the timelapse, whose panel holds the bottom. */}
+      {trackedVehicle && (!isMobile || replayActive) && (
         <TramCard
           tram={trackedVehicle}
           onClose={clearSelection}
@@ -753,7 +764,7 @@ function App() {
       )}
 
       {/* Schedule detail panel (right side) */}
-      {selectedVehicle && (
+      {selectedVehicle && !isMobile && (
         <TramPopup
           tram={selectedVehicle}
           isCollapsed={isDetailCollapsed}
@@ -764,6 +775,25 @@ function App() {
           error={tripDetailsError}
           vehicles={trams}
           onSelectVehicle={handleSelectVehicleById}
+        />
+      )}
+
+      {selectedVehicle && isMobile && !replayActive && isFilterCollapsed && (
+        <VehicleSheet
+          key={selectedVehicle.tripId}
+          vehicle={selectedVehicle}
+          live={trackedVehicle !== null}
+          vehicles={trams}
+          tripDetails={selectedTripDetails}
+          failed={tripDetailsError !== null}
+          alerts={alerts}
+          now={now}
+          isFollowing={isFollowing}
+          onToggleFollow={() => setIsFollowing(!isFollowing)}
+          isCollapsed={isDetailCollapsed}
+          onToggleCollapse={() => setIsDetailCollapsed(!isDetailCollapsed)}
+          onSelectVehicle={handleSelectVehicleById}
+          onClose={clearSelection}
         />
       )}
 
@@ -883,7 +913,7 @@ function App() {
       {mobileBarShown && !(journeyOpen && !journey) && (
         <button
           type="button"
-          className={`map-button ${trackedVehicle || journeyOpen ? 'map-button--lowered' : ''}`}
+          className={`map-button ${journeyOpen && !trackedVehicle ? 'map-button--lowered' : ''}`}
           onClick={() => setIsFilterCollapsed(false)}
           aria-label="Map and filters"
         >
@@ -910,20 +940,12 @@ function App() {
         <MobileBar label="Selection">
           <div className="mobile-peek">
             <button type="button" className="mobile-row" onClick={() => setIsDetailCollapsed(false)}>
-              {selectedVehicle && (
-                <span className="mobile-line" style={{ backgroundColor: getRouteColor(selectedVehicle.desi) }}>
-                  {selectedVehicle.desi}
-                </span>
-              )}
               <span className="mobile-row__main">{peekLabel}</span>
               <ChevronUp size={20} role="img" aria-label="Show details" />
             </button>
-            {/* A vehicle on the map has its own card, with its own close button. */}
-            {!trackedVehicle && (
-              <button type="button" className="mobile-peek__close" onClick={clearSelection} aria-label="Close">
-                <X size={20} aria-hidden="true" />
-              </button>
-            )}
+            <button type="button" className="mobile-peek__close" onClick={clearSelection} aria-label="Close">
+              <X size={20} aria-hidden="true" />
+            </button>
           </div>
         </MobileBar>
       )}

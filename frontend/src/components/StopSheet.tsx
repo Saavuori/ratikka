@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Star, X } from 'lucide-react';
+import { AlertTriangle, ChevronUp, Star, X } from 'lucide-react';
 import type { Alert, StopDepartureInfo } from '../types';
 import { MAX_SAVED_STOPS } from '../lib/departures';
 import { boardDepartures } from '../lib/homeDepartures';
+import { useSheetSwipe } from '../hooks/useSheetSwipe';
+import { AlertList } from './AlertList';
 import { DepartureRow } from './DepartureRow';
-import { StopAlertList } from './StopAlertList';
+import { SheetAlert } from './SheetAlert';
 
 export interface StopSheetProps {
   name: string;
@@ -40,6 +42,7 @@ export const StopSheet: React.FC<StopSheetProps> = ({
 }) => {
   const [alertsOpen, setAlertsOpen] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+  const swipe = useSheetSwipe({ onDown: onToggleCollapse });
   const [showFull, setShowFull] = useState(false);
   const peeking = peek !== null;
   const rows = boardDepartures(departures ?? [], now);
@@ -47,37 +50,38 @@ export const StopSheet: React.FC<StopSheetProps> = ({
 
   return (
     <section
-      className={`glass-panel detail-popup stop-popup stop-sheet ${isCollapsed ? 'collapsed' : ''} ${peeking ? 'is-peek' : ''}`}
+      className={`glass-panel detail-popup stop-popup stop-sheet m-sheet ${isCollapsed ? 'collapsed' : ''} ${peeking ? 'is-peek' : ''}`}
       aria-label={`Departures from ${name}`}
       inert={isCollapsed}
     >
-      <div className="sheet-handle" onClick={onToggleCollapse} />
-
-      <header className="stop-sheet__head">
-        <div className="stop-sheet__title">
-          <h2>{name}</h2>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        {!peeking && (
-          <button
-            type="button"
-            className="sheet-icon-button"
-            aria-label={saved ? 'Remove saved stop' : 'Save stop'}
-            aria-pressed={saved}
-            disabled={!saved && !departures}
-            onClick={() => {
-              const full = !saved && savedFull;
-              setShowFull(full);
-              if (!full) onToggleSaved();
-            }}
-          >
-            <Star size={20} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+      <div className="m-sheet__grip" {...swipe}>
+        <div className="sheet-handle" onClick={onToggleCollapse} />
+        <header className="m-sheet__head">
+          <div className="m-sheet__title">
+            <h2>{name}</h2>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+          {!peeking && (
+            <button
+              type="button"
+              className="sheet-icon-button"
+              aria-label={saved ? 'Remove saved stop' : 'Save stop'}
+              aria-pressed={saved}
+              disabled={!saved && !departures}
+              onClick={() => {
+                const full = !saved && savedFull;
+                setShowFull(full);
+                if (!full) onToggleSaved();
+              }}
+            >
+              <Star size={20} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className="sheet-icon-button" aria-label="Close stop departures" onClick={onClose}>
+            <X size={20} aria-hidden="true" />
           </button>
-        )}
-        <button type="button" className="sheet-icon-button" aria-label="Close stop departures" onClick={onClose}>
-          <X size={20} aria-hidden="true" />
-        </button>
-      </header>
+        </header>
+      </div>
       {showFull && (
         <p className="mobile-note" role="status">
           You can save {MAX_SAVED_STOPS} stops. Remove one to save this one.
@@ -85,27 +89,19 @@ export const StopSheet: React.FC<StopSheetProps> = ({
       )}
 
       {!peeking && alerts.length > 0 && (
-        <button
-          type="button"
-          className={`stop-sheet__alert severity-${severity}`}
-          aria-expanded={alertsOpen}
-          onClick={() => {
+        <SheetAlert
+          alerts={alerts}
+          open={alertsOpen}
+          onToggle={() => {
             setAlertsOpen((open) => !open);
             // The alerts open at the top of a list that may be scrolled down.
             body.current?.scrollTo(0, 0);
           }}
-        >
-          <AlertTriangle size={18} aria-hidden="true" />
-          <span className="stop-sheet__alert-text">
-            {alertsOpen ? (alerts.length === 1 ? '1 alert' : `${alerts.length} alerts`) : alerts[0].headerText}
-          </span>
-          {!alertsOpen && alerts.length > 1 && <span>+{alerts.length - 1}</span>}
-          {alertsOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-        </button>
+        />
       )}
 
-      <div ref={body} className="stop-sheet__body">
-        {!peeking && alertsOpen && <StopAlertList alerts={alerts} />}
+      <div ref={body} className="m-sheet__body">
+        {!peeking && alertsOpen && <AlertList alerts={alerts} />}
 
         {!departures && (
           <p className="mobile-note" role="status">
@@ -133,7 +129,7 @@ export const StopSheet: React.FC<StopSheetProps> = ({
         {departures && !peeking && (
           <>
             {followingLine && (
-              <div className="stop-sheet__following">
+              <div className="m-sheet__following">
                 <span>The map is following line {followingLine}</span>
                 <button type="button" onClick={onStopFollowing}>Stop</button>
               </div>

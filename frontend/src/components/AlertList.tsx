@@ -2,8 +2,8 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { Alert } from '../types';
 
-/** The alerts affecting a stop, in full. */
-export const StopAlertList: React.FC<{ alerts: Alert[] }> = ({ alerts }) => (
+/** The alerts affecting a stop or a line, in full. */
+export const AlertList: React.FC<{ alerts: Alert[] }> = ({ alerts }) => (
   <div className="stop-alerts-list">
     {alerts.map((alert, idx) => (
       <div key={idx} className={`stop-alert severity-${alert.severityLevel.toLowerCase()}`}>

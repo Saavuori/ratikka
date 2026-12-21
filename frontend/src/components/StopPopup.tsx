@@ -12,7 +12,7 @@ import { departureView, isCancelledDeparture, isDepartureSourceStale, MAX_SAVED_
 import { arrivalVehicleModes, focusedArrival, nextArrivals, walkVerdict } from '../lib/stopArrivals';
 import type { ArrivalFocus } from '../lib/stopArrivals';
 import { ArrivalHeadline } from './ArrivalHeadline';
-import { StopAlertList } from './StopAlertList';
+import { AlertList } from './AlertList';
 import { StopSheet } from './StopSheet';
 import './departures.css';
 import type { ModeFlags } from '../lib/modes';
@@ -324,7 +324,7 @@ export const StopPopup: React.FC<StopPopupProps> = ({
             </button>
 
             {alertsExpanded && (
-              <StopAlertList alerts={relevantAlerts} />
+              <AlertList alerts={relevantAlerts} />
             )}
           </div>
         )}

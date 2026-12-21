@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.5.0] - 2026-12-21
+
+### Changed
+- **One sheet for a vehicle on phones.** The card at the top of the map and the details panel at the bottom are now a single sheet. Pick a vehicle and it shows the line, where it is going, how late it is, the next stop and a Follow button. Pull it up, or tap the next stop, for every stop still to come with the minutes to each. Stops already passed are one tap away. Alerts take one line until you tap it. Speed, doors, spacing and diagnostics have moved behind a link at the bottom of the sheet, with larger text. Desktop keeps its card and panel, and the timelapse on phones keeps the card.
+- **Sheets can be pulled.** On phones the stop and vehicle sheets can be pulled down by their top edge to put them away, and the vehicle bar pulled up to open it.
+- **Stop times no longer depend on the phone's time zone.** The minutes to a vehicle's next stop in the new sheet are counted on Helsinki time.
+
+---
+
 ## [v1.4.0] - 2026-12-21
 
 ### Changed
