@@ -18,8 +18,9 @@ export interface JourneySelection {
 interface JourneySearchProps {
   /** Called whenever the highlighted itinerary (or origin/destination) changes. */
   onSelectionChange: (selection: JourneySelection | null) => void;
-  /** Called when the search panel opens/closes so the parent can adjust layout. */
-  onOpenChange?: (open: boolean) => void;
+  /** Whether the planner is open. The parent owns it: a phone opens it from the home bar. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   /** Hide the collapsed launcher (e.g. while a top-center vehicle card is shown). */
   hidden?: boolean;
   isMobile: boolean;
@@ -90,8 +91,7 @@ function legColor(leg: JourneyLeg): string {
   }
 }
 
-export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange, onOpenChange, hidden = false, isMobile, alerts = [], vehicles = [], onSelectVehicle }) => {
-  const [open, setOpen] = useState(false);
+export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange, open, onOpenChange, hidden = false, isMobile, alerts = [], vehicles = [], onSelectVehicle }) => {
   // When collapsed the planner shrinks to a summary bar so the highlighted route
   // stays on the map and remains visible (closing, by contrast, clears it).
   const [collapsed, setCollapsed] = useState(false);
@@ -151,10 +151,6 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
     originGenerationRef.current = nextOriginLookupGeneration(originGenerationRef.current, 'unmount');
     cancelPending();
   }, [cancelPending]);
-
-  useEffect(() => {
-    onOpenChange?.(open);
-  }, [open, onOpenChange]);
 
   // When opening, try to resolve the user's current location as the origin.
   useEffect(() => {
@@ -421,7 +417,7 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
   const handleClose = () => {
     resetAll();
     setCollapsed(false);
-    setOpen(false);
+    onOpenChange(false);
   };
 
   const ageSeconds = updatedAt === null ? null : Math.max(0, Math.floor((now - updatedAt) / 1000));
@@ -467,11 +463,12 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
   };
 
   if (!open) {
-    if (hidden) return null;
+    // On a phone the home bar is the way in.
+    if (hidden || isMobile) return null;
     return (
       <button
         className="journey-launcher"
-        onClick={() => setOpen(true)}
+        onClick={() => onOpenChange(true)}
         aria-label="Plan a journey"
       >
         <Search size={16} />

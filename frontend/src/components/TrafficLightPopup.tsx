@@ -74,7 +74,7 @@ const Row: React.FC<{
       </span>
 
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#e2e8f0' }}>
+        <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-primary)' }}>
           {metres} m away · {motion(vehicle)}
         </span>
         <span style={{ display: 'block', fontSize: '0.62rem', color: '#94a3b8', marginTop: '2px' }}>

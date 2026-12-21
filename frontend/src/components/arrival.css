@@ -178,3 +178,12 @@
   .stop-popup.is-peek .arrival-headline { margin-top: 4px; }
   .stop-popup.is-peek .stop-peek-expand { min-height: 36px; margin-top: 4px; }
 }
+
+/* The verdict colours are tuned for the dark theme; on a phone's white sheet
+   they are too pale to read, gold above all. */
+@media (max-width: 768px) {
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-comfortable { color: #047857; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-brisk { color: #0369a1; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-run { color: #b45309; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-missed { color: #c2410c; }
+}

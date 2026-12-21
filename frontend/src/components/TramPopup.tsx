@@ -148,7 +148,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {tram.desi}
           </div>
           <div>
-            <h2 style={{ fontSize: '0.8rem', fontWeight: 700, margin: 0, color: '#e2e8f0' }}>
+            <h2 style={{ fontSize: '0.8rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
               {tripDetails?.headsign ? `→ ${tripDetails.headsign}` : `Line ${tram.desi}`}
             </h2>
             <p className="panel-subtitle" style={{ marginTop: '1px' }}>
@@ -208,7 +208,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
               >
                 <AlertTriangle size={14} style={{ color: severityColor, flexShrink: 0, marginTop: '2px' }} />
                 <div style={{ flex: 1 }}>
-                  <h4 style={{ margin: 0, fontSize: '0.65rem', fontWeight: 700, color: '#f1f5f9' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {alert.headerText}
                   </h4>
                   <p style={{ margin: '2px 0 0 0', fontSize: '0.6rem', color: '#94a3b8', lineHeight: 1.3 }}>
@@ -247,7 +247,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
           style={{
             flex: 1, padding: '8px 4px', background: 'none', border: 'none',
             borderBottom: activeTab === 'telemetry' ? `2px solid ${getModeAccent(tram.mode)}` : '2px solid transparent',
-            color: activeTab === 'telemetry' ? '#f8fafc' : '#64748b',
+            color: activeTab === 'telemetry' ? 'var(--text-primary)' : '#64748b',
             fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px'
           }}
@@ -260,7 +260,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
           style={{
             flex: 1, padding: '8px 4px', background: 'none', border: 'none',
             borderBottom: activeTab === 'schedule' ? `2px solid ${getModeAccent(tram.mode)}` : '2px solid transparent',
-            color: activeTab === 'schedule' ? '#f8fafc' : '#64748b',
+            color: activeTab === 'schedule' ? 'var(--text-primary)' : '#64748b',
             fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px'
           }}
@@ -273,7 +273,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
           style={{
             flex: 1, padding: '8px 4px', background: 'none', border: 'none',
             borderBottom: activeTab === 'diagnostics' ? `2px solid ${getModeAccent(tram.mode)}` : '2px solid transparent',
-            color: activeTab === 'diagnostics' ? '#f8fafc' : '#64748b',
+            color: activeTab === 'diagnostics' ? 'var(--text-primary)' : '#64748b',
             fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px'
           }}
@@ -424,7 +424,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
                     position: 'absolute', top: 0, left: 0, width: '64px', height: '64px',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
                   }}>
-                    <span style={{ fontSize: '1rem', fontWeight: 800, color: '#f8fafc' }}>{speedKmh}</span>
+                    <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>{speedKmh}</span>
                     <span style={{ fontSize: '0.45rem', color: '#94a3b8', marginTop: '-3px', textTransform: 'uppercase' }}>km/h</span>
                   </div>
                 </div>
@@ -479,7 +479,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.55rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.05em', marginBottom: '8px' }}>
                 <span>Braking Force</span>
-                <span style={{ color: accVal > 0.05 ? '#34d399' : (accVal < -0.05 ? '#f87171' : '#cbd5e1') }}>
+                <span style={{ color: accVal > 0.05 ? '#34d399' : (accVal < -0.05 ? '#f87171' : 'var(--text-primary)') }}>
                   Accelerometer: {accVal > 0 ? '+' : ''}{accVal.toFixed(2)} m/s²
                 </span>
                 <span>Acceleration</span>
@@ -672,7 +672,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {/* Operator registry & Vehicle ID */}
             <div style={{
               background: 'var(--bg-card)', padding: '10px 12px', borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: '#cbd5e1'
+              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: 'var(--text-primary)'
             }}>
               <span className="tp-caption">
                 Registry Metadata
@@ -702,7 +702,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {priority && (
               <div style={{
                 background: 'var(--bg-card)', padding: '10px 12px', borderRadius: '10px',
-                border: `1px solid ${priorityColor}33`, fontSize: '0.7rem', color: '#cbd5e1'
+                border: `1px solid ${priorityColor}33`, fontSize: '0.7rem', color: 'var(--text-primary)'
               }}>
                 <span className="tp-caption">
                   Traffic Light Priority (HFP tlr/tla)
@@ -770,7 +770,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {/* GPS Telemetry Grid */}
             <div style={{
               background: 'var(--bg-card)', padding: '10px 12px', borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: '#cbd5e1'
+              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: 'var(--text-primary)'
             }}>
               <span className="tp-caption">
                 GPS Telemetry & Mapping
@@ -800,7 +800,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {/* Stream Sync Analytics */}
             <div style={{
               background: 'var(--bg-card)', padding: '10px 12px', borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: '#cbd5e1'
+              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: 'var(--text-primary)'
             }}>
               <span className="tp-caption">
                 WebSocket Signal Quality
@@ -826,7 +826,7 @@ export const TramPopup: React.FC<TramPopupProps> = ({
             {/* Trip Route Metadata */}
             <div style={{
               background: 'var(--bg-card)', padding: '10px 12px', borderRadius: '10px',
-              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: '#cbd5e1'
+              border: '1px solid rgba(255,255,255,0.02)', fontSize: '0.7rem', color: 'var(--text-primary)'
             }}>
               <span className="tp-caption">
                 GTFS Transit Schedule Info

@@ -7,6 +7,7 @@ import { getRouteColor, BUS_BLUE } from '../lib/routeColors';
 import { asTransportMode, type ModeFlags } from '../lib/modes';
 import { headwayColor, lineRegularity, regularityIssues } from '../lib/headways';
 import { LineSpacing } from './LineSpacing';
+import { SheetChip } from './MapSettings';
 
 interface FilterPanelProps {
   trams: Record<string, VehiclePosition>;
@@ -25,6 +26,11 @@ interface FilterPanelProps {
   selectedStopRoutes: string[];
   /** Select a vehicle by its key: what picking a bunch or a gap does. */
   onSelectVehicle: (veh: string) => void;
+  /** On a phone this panel is the Map sheet, which also carries the switches a
+      desktop keeps in the corners of the map. */
+  modeSettings?: React.ReactNode;
+  viewSettings?: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
 export const FilterPanel: React.FC<FilterPanelProps> = ({
@@ -41,6 +47,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   selectedStop = null,
   selectedStopRoutes = [],
   onSelectVehicle,
+  modeSettings,
+  viewSettings,
+  footer,
 }) => {
   const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
   const isMobile = useIsMobile();
@@ -160,7 +169,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       {/* Header */}
       <div className="panel-header" style={{ paddingBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
-          HSL - LIVE
+          {isMobile ? 'Map' : 'HSL - LIVE'}
           <span
             className={`status-dot ${
               connectionStatus === 'connected'
@@ -275,10 +284,31 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         </section>
       )}
 
+      {isMobile && (
+        <>
+          {modeSettings}
+          {activeLines.length > 0 && (
+            <section className="sheet-group" aria-label="Lines">
+              <h2>Lines</h2>
+              <div className="sheet-chips sheet-chips--lines">
+                <SheetChip active={selectedLines.length === 0} onClick={onClearFilters}>All</SheetChip>
+                {activeLines.map((line) => (
+                  <SheetChip key={line} active={selectedLines.includes(line)} onClick={() => onToggleLine(line)}>
+                    {line}
+                  </SheetChip>
+                ))}
+              </div>
+            </section>
+          )}
+          {viewSettings}
+        </>
+      )}
+
       <LineSpacing issues={spacingIssues} onSelectVehicle={onSelectVehicle} />
+      {isMobile && footer}
 
       {/* Filter Section */}
-      <div className="filter-scroll-area" style={{ marginTop: '8px' }}>
+      {!isMobile && <div className="filter-scroll-area" style={{ marginTop: '8px' }}>
         {selectedLines.length > 0 && (
           <div className="panel-header-row">
             <div style={{ flexGrow: 1 }} />
@@ -332,7 +362,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             })}
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 };

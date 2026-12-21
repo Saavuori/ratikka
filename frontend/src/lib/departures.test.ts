@@ -216,7 +216,7 @@ describe('departure discovery launcher', () => {
   it('renders an accessible button without requesting location during render', () => {
     const getCurrentPosition = vi.fn();
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } });
-    const html = renderToStaticMarkup(createElement(DeparturesPanel, { onSelectStop: vi.fn(), isMobile: false }));
+    const html = renderToStaticMarkup(createElement(DeparturesPanel, { onSelectStop: vi.fn(), isMobile: false, open: false, onOpenChange: vi.fn() }));
     expect(html).toContain('<button');
     expect(html).toContain('Departures');
     expect(getCurrentPosition).not.toHaveBeenCalled();
@@ -224,7 +224,7 @@ describe('departure discovery launcher', () => {
 
   it('hides discovery while another detail panel is selected', () => {
     expect(renderToStaticMarkup(createElement(DeparturesPanel, {
-      onSelectStop: vi.fn(), isMobile: true, hidden: true,
+      onSelectStop: vi.fn(), isMobile: true, hidden: true, open: true, onOpenChange: vi.fn(),
     }))).toBe('');
   });
 });

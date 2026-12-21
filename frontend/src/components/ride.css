@@ -113,11 +113,10 @@
   outline-offset: 2px;
 }
 
-/* On a phone the tab bar owns the bottom edge, and the version badge sits just
-   above it on the left — so the control clears both rather than landing on
-   them. */
+/* On a phone the bar owns the bottom edge, with the map's locate button just
+   above it on the right — so the dock clears both. */
 @media (max-width: 768px) {
   .map-bottom-dock {
-    bottom: calc(var(--bottom-nav-h) + 56px + env(safe-area-inset-bottom));
+    bottom: calc(var(--mobile-bar-h) + 64px);
   }
 }

@@ -228,7 +228,7 @@ export const StopPopup: React.FC<StopPopupProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h2 style={{ fontSize: '0.85rem', fontWeight: 700, margin: 0 }}>{stopName}</h2>
               {stopCode && (
-                <span style={{ fontSize: '0.65rem', backgroundColor: 'rgba(30, 41, 59, 0.6)', border: '1px solid rgba(255, 255, 255, 0.08)', padding: '2px 6px', borderRadius: '4px', color: '#94a3b8', fontFamily: 'monospace' }}>
+                <span style={{ fontSize: '0.65rem', backgroundColor: 'var(--bg-button)', border: '1px solid var(--border-glow)', padding: '2px 6px', borderRadius: '4px', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
                   {stopCode}
                 </span>
               )}

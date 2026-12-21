@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.3.0] - 2026-12-21
+
+### Added
+- **A home bar on phones that answers the usual question first.** The bottom of the map now holds one bar: the "Where to?" search and the next two departures from your stop, with any delay. Your stop is the nearest one if you have already allowed location, and otherwise your first saved stop. The app never asks for your location just to fill the bar. Tap a departure to open the stop, or "Other stops" for the full departures panel. With no stop to show, the bar offers "Departures from a stop" instead.
+
+### Changed
+- **One Map button on phones instead of two columns of toggles.** Vehicle modes, lines, map style, route lines, rain, 3D, line spacing and replay of past days are now together in one Map sheet, opened from a single button in the top-right corner. The Lines/Details bar at the bottom is gone. When you close the details of a selected stop or vehicle, a short bar with its name stays at the bottom and brings them back. Desktop keeps its layout.
+- **Panels on phones open from the bottom.** The departures panel is now a bottom sheet like the others, and all sheets have a solid background, so the map no longer shows through the text.
+
+### Fixed
+- **White text on white panels in the light theme.** A vehicle's destination, alert titles, the selected tab and the traffic light details were drawn in near-white whatever the theme, so in the light theme they could not be seen. The walking-time verdicts, such as "Run for it", are also dark enough to read on phones.
+- **Buttons no longer cover each other on phones.** The corner toggles, the departures button, the search and the vehicle card used to overlap on narrow screens.
+
+---
+
 ## [v1.2.5] - 2026-11-10
 
 ### Fixed

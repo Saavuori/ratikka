@@ -40,8 +40,18 @@
   --alert-severe: #f87171;
   --link: #38bdf8;
 
-  /* Mobile bottom tab bar height, including its own padding (excludes safe-area inset) */
-  --bottom-nav-h: 60px;
+  /* How much of the bottom edge the phone's bar covers, safe area included.
+     MobileBar sets it while it is on screen. */
+  --mobile-bar-h: env(safe-area-inset-bottom);
+
+  /* Phone sheets are opaque: they cover the map rather than tint it. */
+  /* Not quite opaque on purpose: Chromium can take a fully opaque scrolling
+     sheet to cover the whole map and stop drawing the map behind it. */
+  --bg-sheet: rgba(11, 18, 32, 0.99);
+  --bg-field: #1c2637;
+  --border-chip: #475569;
+  --sheet-accent: #047857;
+  --sheet-accent-text: #34d399;
 
   --version-badge-tag: #34d399;
   --version-badge-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -69,6 +79,11 @@
   --alert-warning: #b45309;
   --alert-severe: #dc2626;
   --link: #0369a1;
+
+  --bg-sheet: rgba(255, 255, 255, 0.99);
+  --bg-field: #eef2f1;
+  --border-chip: #cbd5e1;
+  --sheet-accent-text: #047857;
 
   --version-badge-tag: #047857;
   --version-badge-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
@@ -415,13 +430,13 @@ body {
 .callout-val {
   font-size: 0.9rem;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .callout-val.next-name {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text-primary);
 }
 
 .callout-val.next-eta {
@@ -781,7 +796,7 @@ body {
 
 .close-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 /* Version Badge */
@@ -1346,7 +1361,7 @@ body {
 .tram-card-route {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-primary);
   max-width: 180px;
   white-space: nowrap;
   overflow: hidden;
@@ -1369,7 +1384,7 @@ body {
 
 .tram-card-close:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 /* MapLibre Controls safe area offset */
@@ -1381,34 +1396,6 @@ body {
 /* Drag handle affordance shown atop bottom sheets on mobile (hidden on desktop) */
 .sheet-handle {
   display: none;
-}
-
-/* Bottom Tab Bar (mobile only) */
-.bottom-nav {
-  display: none;
-}
-
-.bottom-nav-btn {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 6px 4px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.bottom-nav-btn.active {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
 }
 
 /* ============================================================
@@ -1837,7 +1824,7 @@ body {
 /* Mobile responsive bottom navigation area safety adjustments */
 @media (max-width: 768px) {
   .version-badge {
-    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
+    bottom: calc(var(--mobile-bar-h) + 12px);
     left: 12px;
     /* Sit behind bottom sheets (z-index: 10) so an expanded sheet fully covers it */
     z-index: 9;
@@ -1849,29 +1836,12 @@ body {
   }
   .maplibregl-ctrl-bottom-right,
   .maplibregl-ctrl-bottom-left {
-    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom)) !important;
+    bottom: calc(var(--mobile-bar-h) + 12px) !important;
   }
 
   /* Mobile close chevron styles */
   .mobile-close-btn {
     display: flex !important;
-  }
-
-  .bottom-nav {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 200;
-    background: var(--bg-panel);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-top: 1px solid var(--border-glow);
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
-    justify-content: space-around;
-    box-shadow: 0 -8px 24px -8px rgba(0, 0, 0, 0.4);
   }
 
   /* Filter panel & detail popups become full-width bottom sheets, replacing the
@@ -1883,7 +1853,7 @@ body {
     top: auto;
     left: 0;
     right: 0;
-    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    bottom: 0;
     width: 100%;
     height: auto;
     max-height: 62vh;
@@ -1897,6 +1867,24 @@ body {
     overflow-y: auto;
     cursor: default;
   }
+
+  .filter-panel,
+  .detail-popup,
+  .journey-panel,
+  .journey-collapsed-bar,
+  .departures-panel,
+  .tram-card-overlay {
+    background: var(--bg-sheet);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* The Map sheet holds every switch there is, so it may stand taller. */
+  .filter-panel:not(.collapsed) {
+    max-height: 78vh;
+    max-height: 78dvh;
+  }
+  .filter-panel > * { flex-shrink: 0; }
 
   .filter-panel.collapsed,
   .detail-popup.collapsed {
@@ -1943,7 +1931,7 @@ body {
     padding-bottom: 10px !important;
   }
 
-  /* The drag handle, the toggle tab and the bottom bar's Details button all
+  /* The drag handle and the toggle tab
      collapse the sheet already — a fourth chevron in the header only costs
      width next to a long stop name. */
   .stop-popup .panel-collapse-btn {
@@ -2115,34 +2103,6 @@ body {
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.2s ease, visibility 0.2s ease;
-}
-
-@media (max-width: 768px) {
-  /* Stack in the corners on phones: the journey launcher owns the top centre,
-     and two horizontal rows would run into it on a narrow screen. */
-  .corner-toggles {
-    top: 12px;
-    flex-direction: column;
-  }
-  .mode-toggles {
-    right: 12px;
-  }
-  .view-toggles {
-    left: 12px;
-  }
-  .corner-toggles__chips {
-    flex-direction: column;
-  }
-  /* Stacked, the row folds upwards into its corner. */
-  .corner-toggles__fold svg {
-    transform: rotate(90deg);
-  }
-  .mode-toggles .corner-toggles__fold svg {
-    transform: rotate(-90deg);
-  }
-  .corner-toggles--collapsed .corner-toggles__fold svg {
-    transform: none;
-  }
 }
 
 /* Timelapse panel — the replay controls, revealed from the version badge. It is

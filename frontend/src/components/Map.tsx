@@ -104,14 +104,14 @@ const SHEET_SETTLE_MS = 350;
 /**
  * Padding that frames an arrival in the part of the map nothing covers. On a
  * desktop the side panel leaves the map clear; on a phone the open bottom
- * sheet (or, failing that, the tab bar) takes the bottom of the screen, and
- * the floating search and departures buttons the top.
+ * sheet (or, failing that, the bar at the bottom) covers the lower part, and
+ * the vehicle card or the journey bar the top.
  */
 function arrivalFramePadding(container: HTMLElement): maplibregl.PaddingOptions {
   const box = container.getBoundingClientRect();
   if (box.width > 768) return { top: 96, bottom: 96, left: 96, right: 96 };
   const cover = document.querySelector('.detail-popup:not(.collapsed)')
-    ?? document.querySelector('.bottom-nav');
+    ?? document.querySelector('.mobile-bar');
   const covered = cover ? Math.max(0, box.bottom - cover.getBoundingClientRect().top) : 0;
   const top = 120;
   // Never squeeze the frame below a usable sliver, however tall the sheet.

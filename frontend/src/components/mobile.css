@@ -1,0 +1,191 @@
+/* The phone layout: one bar or sheet at the bottom, one map button at the top.
+   Everything here is rendered only when useIsMobile() says so. */
+.mobile-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 106;
+  box-sizing: border-box;
+  padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-sheet);
+  color: var(--text-primary);
+  box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.16);
+}
+
+.mobile-bar button,
+.map-button,
+.sheet-chip,
+.map-sheet-replay {
+  font: inherit;
+  cursor: pointer;
+}
+
+.mobile-bar button:focus-visible,
+.map-button:focus-visible,
+.sheet-chip:focus-visible,
+.map-sheet-replay:focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 2px;
+}
+
+.mobile-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--bg-field);
+  color: inherit;
+}
+.mobile-bar .mobile-search { font-size: 1.05rem; font-weight: 700; }
+
+.mobile-stop { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.mobile-stop button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.mobile-stop__name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; text-align: left; }
+.mobile-stop__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-stop__alert { flex: none; color: var(--alert-warning); }
+.mobile-stop .mobile-stop__other { flex: none; color: var(--sheet-accent-text); font-weight: 600; }
+
+.mobile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.mobile-row:disabled { cursor: default; }
+.mobile-row + .mobile-row { border-top: 1px solid var(--border-glow); }
+.mobile-row__main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-row--link { margin-top: 4px; min-height: 48px; }
+.mobile-row--link > svg { flex: none; color: var(--text-secondary); }
+.mobile-row__late { flex: none; color: var(--alert-severe); font-size: 0.9rem; }
+.mobile-row__time { flex: none; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mobile-row__time.is-stale { color: var(--text-secondary); font-weight: 400; }
+.mobile-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 700;
+}
+.mobile-note { margin: 4px 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+/* The way back to a sheet that was put away while its subject stays picked. */
+.mobile-peek { display: flex; align-items: center; gap: 4px; margin: -8px 0; }
+.mobile-peek .mobile-row { min-height: 48px; }
+.mobile-peek__close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--bg-field);
+  color: inherit;
+}
+
+.map-button {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 104;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--bg-sheet);
+  color: var(--text-primary);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+}
+/* The vehicle card and the journey bar own the top edge while they are up. */
+.map-button--lowered { top: calc(88px + env(safe-area-inset-top)); }
+
+.sheet-group { flex-shrink: 0; margin-top: 12px; }
+.sheet-group h2 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+.sheet-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Three rows, then it scrolls: with buses on there are hundreds of lines, and
+   the settings below should not be pushed out of reach by them. */
+.sheet-chips--lines { max-height: 148px; overflow-y: auto; }
+.sheet-chip {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-chip);
+  border-radius: 22px;
+  background: none;
+  color: var(--text-primary);
+}
+.sheet-chip[aria-pressed="true"] {
+  border-color: var(--sheet-accent);
+  background: var(--sheet-accent);
+  color: #fff;
+  font-weight: 700;
+}
+.sheet-chip .line-btn-pip { top: 4px; right: 4px; }
+
+.map-sheet-foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-glow);
+}
+.map-sheet-replay {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sheet-accent-text);
+  font-weight: 600;
+}
+.map-sheet-foot .version-badge {
+  position: static;
+  margin-left: auto;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
