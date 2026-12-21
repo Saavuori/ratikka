@@ -1,11 +1,11 @@
 import React from 'react';
 import { AlertTriangle, ChevronRight, Clock, Search } from 'lucide-react';
 import type { Alert, StopDepartureInfo, StopInfo } from '../types';
-import { departureView, isDepartureSourceStale } from '../lib/departures';
-import { homeDepartures, lateMinutes } from '../lib/homeDepartures';
-import { getRouteColor } from '../lib/routeColors';
+import { isDepartureSourceStale } from '../lib/departures';
+import { homeDepartures } from '../lib/homeDepartures';
 import { relevantStopAlerts } from '../lib/stopAlerts';
 import { useHomeStop } from '../hooks/useHomeStop';
+import { DepartureRow } from './DepartureRow';
 import { MobileBar } from './MobileBar';
 
 interface MobileHomeProps {
@@ -65,26 +65,15 @@ export const MobileHome: React.FC<MobileHomeProps> = ({
             </button>
           </div>
 
-          {departures.map((departure) => {
-            const view = departureView(departure, now, stale);
-            const late = stale ? 0 : lateMinutes(departure);
-            return (
-              <button
-                type="button"
-                key={`${departure.tripId}-${departure.scheduledDepartureTime}`}
-                className="mobile-row"
-                disabled={!view.selectable}
-                onClick={() => onOpenDeparture(departure)}
-              >
-                <span className="mobile-line" style={{ backgroundColor: getRouteColor(departure.line) }}>
-                  {departure.line}
-                </span>
-                <span className="mobile-row__main">{departure.headsign || 'Unknown destination'}</span>
-                {late > 0 && <span className="mobile-row__late">{late} min late</span>}
-                <span className={`mobile-row__time ${stale ? 'is-stale' : ''}`}>{view.countdown ?? view.time}</span>
-              </button>
-            );
-          })}
+          {departures.map((departure) => (
+            <DepartureRow
+              key={`${departure.tripId}-${departure.scheduledDepartureTime}`}
+              departure={departure}
+              now={now}
+              stale={stale}
+              onSelect={onOpenDeparture}
+            />
+          ))}
 
           {departures.length === 0 && (
             <p className="mobile-note" role="status">

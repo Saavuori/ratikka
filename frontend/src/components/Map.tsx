@@ -772,6 +772,28 @@ export const Map: React.FC<MapProps> = ({
     return () => window.clearTimeout(timer);
   }, [arrivalFocusKey]);
 
+  // On a phone the stop sheet covers most of the map, usually including the
+  // stop it was opened for. Bring the stop into what is left above the sheet,
+  // once per stop, and only if it is not already there. The sheet is taken at
+  // its full height because it grows as the departures arrive.
+  const stopHasCoords = selectedStopCoords !== null;
+  useEffect(() => {
+    if (!selectedStopId || !stopHasCoords) return;
+    const timer = window.setTimeout(() => {
+      const map = mapRef.current;
+      const stop = arrivalStopCoordsRef.current;
+      const sheet = document.querySelector('.stop-sheet:not(.collapsed)');
+      if (!map || !map.getStyle() || !stop || !sheet || arrivalFocusRef.current) return;
+      const { width, height } = map.getContainer().getBoundingClientRect();
+      const clear = height - (parseFloat(getComputedStyle(sheet).maxHeight) || sheet.clientHeight);
+      const point = map.project(stop);
+      const margin = 48;
+      if (point.x >= margin && point.x <= width - margin && point.y >= margin && point.y <= clear - margin) return;
+      map.easeTo({ center: stop, offset: [0, (clear - height) / 2], zoom: Math.max(map.getZoom(), 14), duration: 600 });
+    }, SHEET_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [selectedStopId, stopHasCoords]);
+
   // Update selected stop data source dynamically
   useEffect(() => {
     const map = mapRef.current;

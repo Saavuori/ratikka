@@ -1896,69 +1896,6 @@ body {
     pointer-events: none;
   }
 
-  /* The stop sheet keeps its own head fixed and scrolls only the timetable, so
-     the stop's name, its save button and the alert summary stay reachable
-     however far down the departures you are. */
-  .detail-popup.stop-popup {
-    overflow: hidden;
-  }
-
-  /* The timetable is what the sheet is for — give it as much of the phone as
-     the map can spare. Scoped away from `.collapsed`, which zeroes the same
-     property from an earlier rule of equal specificity. */
-  .detail-popup.stop-popup:not(.collapsed) {
-    max-height: 78vh;
-    max-height: 78dvh;
-  }
-
-  /* The coloured chips already say which lines these are; the label above them
-     only costs a row of the timetable. */
-  .stop-popup .stop-lines .legend-title {
-    display: none;
-  }
-
-  .stop-popup .route-chip {
-    padding: 2px 7px;
-    font-size: 0.7rem;
-  }
-
-  .stop-popup .timeline-container {
-    max-height: none;
-    margin-top: 10px !important;
-  }
-
-  .stop-popup .panel-header {
-    padding-bottom: 10px !important;
-  }
-
-  /* The drag handle and the toggle tab
-     collapse the sheet already — a fourth chevron in the header only costs
-     width next to a long stop name. */
-  .stop-popup .panel-collapse-btn {
-    display: none !important;
-  }
-
-  /* Full-width it reads as the panel's primary action, which it is not. */
-  .stop-popup .save-stop-button {
-    align-self: flex-start;
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 0.7rem;
-  }
-
-  .stop-popup .departures-heading {
-    margin: 12px 0 4px;
-  }
-
-  .stop-popup .departures-freshness {
-    margin: 0;
-    font-size: 0.62rem;
-  }
-
-  .stop-popup .routes-chips {
-    margin: 6px 0 10px 0;
-  }
-
   .sheet-handle {
     display: block;
     width: 36px;
@@ -1966,8 +1903,15 @@ body {
     border-radius: 2px;
     background: rgba(148, 163, 184, 0.4);
     margin: 0 auto 10px auto;
+    position: relative;
     flex-shrink: 0;
     cursor: pointer;
+  }
+  /* The bar is thin to look at, not to hit. */
+  .sheet-handle::after {
+    content: '';
+    position: absolute;
+    inset: -8px -64px -10px;
   }
 
   /* Journey planner spans the width on small screens */

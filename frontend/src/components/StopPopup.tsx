@@ -4,7 +4,7 @@ import type { StopDetailsResponse, Alert, VehiclePosition } from '../types';
 import { fetchStopDetails } from '../lib/api';
 import { getRouteColor } from '../lib/routeColors';
 import { relevantStopAlerts } from '../lib/stopAlerts';
-import { X, Clock, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { X, Clock, AlertTriangle, Loader2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { usePanelSwipe } from '../hooks/usePanelSwipe';
 import { useSavedStops } from '../hooks/useSavedStops';
@@ -12,6 +12,8 @@ import { departureView, isCancelledDeparture, isDepartureSourceStale, MAX_SAVED_
 import { arrivalVehicleModes, focusedArrival, nextArrivals, walkVerdict } from '../lib/stopArrivals';
 import type { ArrivalFocus } from '../lib/stopArrivals';
 import { ArrivalHeadline } from './ArrivalHeadline';
+import { StopAlertList } from './StopAlertList';
+import { StopSheet } from './StopSheet';
 import './departures.css';
 import type { ModeFlags } from '../lib/modes';
 
@@ -80,7 +82,6 @@ export const StopPopup: React.FC<StopPopupProps> = ({
     setShownStop(stopId);
     setPeekStop(autoTrack ? stopId : null);
   }
-  const peek = isMobile && peekStop === stopId;
   const swipe = usePanelSwipe('right', isCollapsed, onToggleCollapse);
 
   // The next arrivals, recomputed as positions stream in. `now` also ticks
@@ -176,23 +177,60 @@ export const StopPopup: React.FC<StopPopupProps> = ({
     };
   }, [stopId]);
 
-  // The internal stop id is only useful when reporting a problem, so a phone
-  // shows the subtitle only when it carries something a traveller acts on.
   const platform = details?.stop.platformCode ? `Platform ${details.stop.platformCode}` : null;
-  const subtitle = isMobile ? platform : [stopId, platform].filter(Boolean).join(' · ');
+  const toggleSaved = () => {
+    const stop = savedStop ?? details?.stop;
+    if (stop) toggleStop(stop);
+  };
+  const headline = (
+    <ArrivalHeadline
+      arrival={arrival}
+      now={now}
+      stale={stale}
+      verdict={verdict}
+      tracking={tracking}
+      onToggleTracking={toggleTracking}
+    />
+  );
 
-  // On a phone the note shares its line with the section label, so it says only
-  // how old the data is; the desktop panel has room to explain the cadence too.
+  if (isMobile) {
+    // Without a platform the code on the sign is what tells the two sides of a
+    // street apart.
+    const place = platform ?? stopCode;
+    return (
+      <StopSheet
+        key={stopId}
+        name={stopName}
+        subtitle={[walkDistance === undefined ? null : `${Math.round(walkDistance)} m`, place].filter(Boolean).join(' · ')}
+        departures={details?.departures}
+        now={now}
+        stale={stale}
+        failed={Boolean(error)}
+        alerts={relevantAlerts}
+        saved={Boolean(savedStop)}
+        savedFull={savedStops.length >= MAX_SAVED_STOPS}
+        onToggleSaved={toggleSaved}
+        onSelectDeparture={(departure) => onSelectTripId(departure.tripId, departure.line)}
+        followingLine={tracking ? arrival?.departure.line : undefined}
+        onStopFollowing={() => setTrackedTripId(null)}
+        peek={peekStop === stopId ? headline : null}
+        onExpand={() => setPeekStop(null)}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={onToggleCollapse}
+        onClose={onClose}
+      />
+    );
+  }
+
+  const subtitle = [stopId, platform].filter(Boolean).join(' · ');
   const age = details?.fetchedAt
-    ? `${Math.max(0, Math.floor((now - details.fetchedAt) / 1000))}s ago`
-    : null;
-  const freshness = isMobile
-    ? [stale ? 'Stale' : 'Live', age].filter(Boolean).join(' · ')
-    : `${stale ? 'Stale · last known departures' : 'Updates every 18 seconds'}${age ? ` · source ${age}` : ' · source time unavailable'}`;
+    ? `source ${Math.max(0, Math.floor((now - details.fetchedAt) / 1000))}s ago`
+    : 'source time unavailable';
+  const freshness = `${stale ? 'Stale · last known departures' : 'Updates every 18 seconds'} · ${age}`;
 
   return (
     <div
-      className={`glass-panel detail-popup stop-popup ${isCollapsed ? 'collapsed' : ''} ${peek ? 'is-peek' : ''}`}
+      className={`glass-panel detail-popup stop-popup ${isCollapsed ? 'collapsed' : ''}`}
       style={{ pointerEvents: 'auto' }}
       {...swipe}
       onClick={() => {
@@ -201,9 +239,6 @@ export const StopPopup: React.FC<StopPopupProps> = ({
         }
       }}
     >
-      {/* Drag handle affordance (mobile bottom-sheet only) */}
-      <div className="sheet-handle" onClick={() => !isCollapsed && onToggleCollapse()} />
-
       {/* Collapse/Expand Toggle Tab */}
       <button
         className="detail-toggle-tab"
@@ -213,14 +248,9 @@ export const StopPopup: React.FC<StopPopupProps> = ({
         <span className="icon-desktop">
           {isCollapsed ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
         </span>
-        <span className="icon-mobile">
-          {isCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </span>
       </button>
 
-      {/* Everything above the timetable stays put while the departures scroll —
-          on a phone the sheet is short enough that a scrolling header would
-          take the stop's own name off screen. */}
+      {/* Everything above the timetable stays put while the departures scroll. */}
       <div className="sheet-head">
         {/* Header */}
         <div className="panel-header" style={{ padding: '0 0 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -255,29 +285,26 @@ export const StopPopup: React.FC<StopPopupProps> = ({
               aria-label="Collapse panel"
               className="panel-collapse-btn"
             >
-              {isMobile ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <ChevronRight size={16} />
             </button>
           )}
           <button onClick={onClose} className="close-btn" aria-label="Close stop departures">
             <X size={18} />
           </button>
         </div>
-        {!peek && <button
+        <button
           type="button"
           className="save-stop-button"
           aria-pressed={Boolean(savedStop)}
           disabled={!savedStop && (!details || savedStops.length >= MAX_SAVED_STOPS)}
-          onClick={() => {
-            const stop = savedStop ?? details?.stop;
-            if (stop) toggleStop(stop);
-          }}
+          onClick={toggleSaved}
         >
           {savedStop ? 'Remove saved stop' : savedStops.length >= MAX_SAVED_STOPS ? '10 saved stops maximum' : 'Save stop'}
-        </button>}
+        </button>
 
         {/* Service alerts — a one-line summary that expands into a scrollable
             list, so the timetable below always keeps its share of the panel. */}
-        {!peek && relevantAlerts.length > 0 && (
+        {relevantAlerts.length > 0 && (
           <div className="stop-alerts">
             <button
               className={`stop-alerts-summary severity-${worstSeverity.toLowerCase()}`}
@@ -297,26 +324,7 @@ export const StopPopup: React.FC<StopPopupProps> = ({
             </button>
 
             {alertsExpanded && (
-              <div className="stop-alerts-list">
-                {relevantAlerts.map((alert, idx) => (
-                  <div key={idx} className={`stop-alert severity-${alert.severityLevel.toLowerCase()}`}>
-                    <h4 className="stop-alert-title">{alert.headerText}</h4>
-                    {alert.descriptionText && (
-                      <p className="stop-alert-desc">{alert.descriptionText}</p>
-                    )}
-                    {alert.url && (
-                      <a
-                        href={alert.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="stop-alert-link"
-                      >
-                        Official Info <ExternalLink size={8} />
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <StopAlertList alerts={relevantAlerts} />
             )}
           </div>
         )}
@@ -325,7 +333,7 @@ export const StopPopup: React.FC<StopPopupProps> = ({
       {/* Body */}
       <div className="timeline-container" style={{ flex: 1, marginTop: '16px' }}>
         {/* Routes serving stop */}
-        {!peek && details && details.routes && details.routes.length > 0 && (
+        {details && details.routes && details.routes.length > 0 && (
           <div className="stop-lines">
             <div className="legend-title">Lines serving this stop</div>
             <div className="routes-chips">
@@ -360,27 +368,8 @@ export const StopPopup: React.FC<StopPopupProps> = ({
         {/* Departures List */}
         {!loading && details && (
           <div>
-            {!peek && <div className="legend-title" style={{ marginBottom: '8px' }}>Next arrival</div>}
-            <ArrivalHeadline
-              arrival={arrival}
-              now={now}
-              stale={stale}
-              verdict={verdict}
-              tracking={tracking}
-              onToggleTracking={toggleTracking}
-            />
-            {peek ? (
-              <button type="button" className="stop-peek-expand" onClick={() => setPeekStop(null)}>
-                <ChevronUp size={14} aria-hidden="true" />
-                All departures
-                {relevantAlerts.length > 0 && (
-                  <span className={`stop-peek-alerts severity-${worstSeverity.toLowerCase()}`}>
-                    <AlertTriangle size={12} aria-hidden="true" />
-                    {relevantAlerts.length === 1 ? '1 alert' : `${relevantAlerts.length} alerts`}
-                  </span>
-                )}
-              </button>
-            ) : (<>
+            <div className="legend-title" style={{ marginBottom: '8px' }}>Next arrival</div>
+            {headline}
             <div className="departures-heading">
               <div className="legend-title">Upcoming Departures</div>
               <p className={`departures-freshness ${stale ? 'is-stale' : ''}`} role="status">
@@ -430,7 +419,6 @@ export const StopPopup: React.FC<StopPopupProps> = ({
                 })}
               </div>
             )}
-            </>)}
           </div>
         )}
       </div>

@@ -83,6 +83,8 @@
 .mobile-row--link { margin-top: 4px; min-height: 48px; }
 .mobile-row--link > svg { flex: none; color: var(--text-secondary); }
 .mobile-row__late { flex: none; color: var(--alert-severe); font-size: 0.9rem; }
+.mobile-row__note { flex: none; color: var(--text-secondary); font-size: 0.9rem; }
+.mobile-row.is-cancelled .mobile-row__time { text-decoration: line-through; }
 .mobile-row__time { flex: none; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .mobile-row__time.is-stale { color: var(--text-secondary); font-weight: 400; }
 .mobile-line {
@@ -103,7 +105,9 @@
 /* The way back to a sheet that was put away while its subject stays picked. */
 .mobile-peek { display: flex; align-items: center; gap: 4px; margin: -8px 0; }
 .mobile-peek .mobile-row { min-height: 48px; }
-.mobile-peek__close {
+
+.mobile-peek__close,
+.sheet-icon-button {
   display: flex;
   flex: none;
   align-items: center;
@@ -115,6 +119,66 @@
   border-radius: 22px;
   background: var(--bg-field);
   color: inherit;
+}
+.sheet-icon-button[aria-pressed="true"] { color: var(--sheet-accent-text); }
+.sheet-icon-button:disabled { opacity: 0.5; }
+
+/* A stop's departures. The name and the alert line stay put; the list scrolls. */
+.detail-popup.stop-sheet { overflow: hidden; }
+.stop-sheet button { font: inherit; cursor: pointer; }
+.stop-sheet button:disabled { cursor: default; }
+.stop-sheet button:focus-visible { outline: 2px solid var(--accent-green); outline-offset: -2px; }
+.stop-sheet__head { display: flex; flex-shrink: 0; align-items: center; gap: 12px; min-height: 48px; }
+.stop-sheet__title { flex: 1; min-width: 0; }
+.stop-sheet__title h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-sheet__title p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+.stop-sheet__alert {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--alert-info);
+  text-align: left;
+}
+.stop-sheet .stop-sheet__alert { font-size: 0.95rem; }
+.stop-sheet__alert.severity-warning { color: var(--alert-warning); }
+.stop-sheet__alert.severity-severe { color: var(--alert-severe); }
+.stop-sheet__alert svg { flex: none; }
+.stop-sheet__alert-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-sheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.stop-sheet .stop-alerts-list { max-height: none; margin-bottom: 8px; padding: 0; overflow: visible; }
+.stop-sheet .stop-alert { padding: 12px; }
+.stop-sheet .stop-alert-title { font-size: 0.95rem; }
+.stop-sheet .stop-alert-desc { font-size: 0.9rem; line-height: 1.4; }
+.stop-sheet .stop-alert-link { min-height: 44px; margin: 0; font-size: 0.9rem; }
+.stop-sheet__following {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.stop-sheet__following button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sheet-accent-text);
+  font-weight: 600;
 }
 
 .map-button {

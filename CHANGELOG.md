@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.4.0] - 2026-12-21
+
+### Changed
+- **A shorter stop screen on phones.** Each departure is now one row: the line, the destination and the minutes. A note appears only when it matters: how late it is, that it is cancelled, or that the time comes from the timetable alone. Departures more than an hour away show the clock time. The next departure is no longer shown twice, and the repeated "Live prediction" and "On time" labels, the seconds and the row of line numbers are gone. Alerts take one line until you tap it, and a star saves the stop. "Catch the next one" still opens the countdown card with the walking time. Desktop keeps its panel.
+- **The stop you open stays in view.** On phones the map moves so the stop sits above the sheet instead of behind it. The sheet is also lower, which leaves more of the map visible.
+
+---
+
 ## [v1.3.0] - 2026-12-21
 
 ### Added
