@@ -63,7 +63,7 @@ const HELSINKI_CLOCK = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit', hour12: false,
 });
 
-function helsinkiMinutes(now: Date): number {
+export function helsinkiMinutes(now: Date): number {
   const [h, m] = HELSINKI_CLOCK.format(now).split(':').map(Number);
   return h * 60 + m;
 }

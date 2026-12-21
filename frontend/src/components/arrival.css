@@ -167,14 +167,22 @@
 .stop-peek-alerts.severity-warning { color: #f59e0b; }
 .stop-peek-alerts.severity-severe { color: #ef4444; }
 
+/* Only as tall as the card it holds; the rest of the screen is the map. */
+.stop-sheet.is-peek .arrival-headline { margin-top: 4px; }
+.stop-sheet.is-peek .stop-peek-expand { min-height: 44px; margin-top: 4px; font-size: 0.9rem; }
+.stop-sheet .stop-peek-alerts { color: var(--alert-info); }
+.stop-sheet .stop-peek-alerts.severity-warning { color: var(--alert-warning); }
+.stop-sheet .stop-peek-alerts.severity-severe { color: var(--alert-severe); }
+.stop-sheet .arrival-headsign { font-size: 1rem; }
+.stop-sheet .arrival-meta, .stop-sheet .arrival-walk { font-size: 0.85rem; }
+.stop-sheet .arrival-clock { display: none; }
+.stop-sheet .arrival-track { min-height: 44px; font-size: 0.9rem; }
+
+/* The verdict colours are tuned for the dark theme; on a phone's white sheet
+   they are too pale to read, gold above all. */
 @media (max-width: 768px) {
-  /* Only as tall as the card it holds — the rest of the screen is the map. */
-  .detail-popup.stop-popup.is-peek:not(.collapsed) {
-    max-height: 45vh;
-    max-height: 45dvh;
-  }
-  .stop-popup.is-peek .panel-header { padding-bottom: 4px !important; }
-  .stop-popup.is-peek .timeline-container { margin-top: 0 !important; }
-  .stop-popup.is-peek .arrival-headline { margin-top: 4px; }
-  .stop-popup.is-peek .stop-peek-expand { min-height: 36px; margin-top: 4px; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-comfortable { color: #047857; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-brisk { color: #0369a1; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-run { color: #b45309; }
+  [data-theme='light'] :is(.arrival-walk, .arrival-chip).outcome-missed { color: #c2410c; }
 }

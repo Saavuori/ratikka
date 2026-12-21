@@ -82,7 +82,8 @@ export function updateJourney(
   map: maplibregl.Map,
   legs: JourneyLeg[] | null,
   endpoints: { from: JourneyEndpoint; to: JourneyEndpoint } | null,
-  fitBounds: boolean
+  /** Room to leave around the route when bringing it into view, or null to leave the camera alone. */
+  fitPadding: maplibregl.PaddingOptions | null
 ) {
   const lineSource = map.getSource('journey-lines') as maplibregl.GeoJSONSource | undefined;
   const stopSource = map.getSource('journey-stops') as maplibregl.GeoJSONSource | undefined;
@@ -163,11 +164,11 @@ export function updateJourney(
   stopSource.setData({ type: 'FeatureCollection', features: stopFeatures });
   endpointSource.setData({ type: 'FeatureCollection', features: endpointFeatures });
 
-  if (fitBounds && allCoords.length >= 2) {
+  if (fitPadding && allCoords.length >= 2) {
     const bounds = allCoords.reduce(
       (b, c) => b.extend(c),
       new maplibregl.LngLatBounds(allCoords[0], allCoords[0])
     );
-    map.fitBounds(bounds, { padding: { top: 90, bottom: 90, left: 60, right: 60 }, maxZoom: 16, duration: 700 });
+    map.fitBounds(bounds, { padding: fitPadding, maxZoom: 16, duration: 700 });
   }
 }

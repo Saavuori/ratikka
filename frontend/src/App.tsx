@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useReplay } from './hooks/useReplay';
 import { parseReplayLink, REPLAY_LINK_LEAD_SECONDS, withoutReplayLink } from './lib/replayLink';
@@ -20,13 +20,19 @@ import type {
 import { FilterPanel } from './components/FilterPanel';
 import { TramPopup } from './components/TramPopup';
 import { TramCard } from './components/TramCard';
+import { VehicleSheet } from './components/VehicleSheet';
 import { StopPopup } from './components/StopPopup';
 import { TrafficLightPopup } from './components/TrafficLightPopup';
 import { VersionBadge } from './components/VersionBadge';
 import { TimelapsePanel } from './components/TimelapsePanel';
+import { TimelapseSheet } from './components/TimelapseSheet';
 import { ModeToggles } from './components/ModeToggles';
 import { ViewToggles } from './components/ViewToggles';
-import { BottomNav, type MobileTab } from './components/BottomNav';
+import { MobileBar } from './components/MobileBar';
+import { MobileHome } from './components/MobileHome';
+import { MobileNoticeContext } from './components/mobileNotice';
+import { ModeSettings, ViewSettings } from './components/MapSettings';
+import { ChevronUp, Layers, X } from 'lucide-react';
 import { JourneySearch, type JourneySelection } from './components/JourneySearch';
 import { DeparturesPanel } from './components/DeparturesPanel';
 import { RidePanel } from './components/RidePanel';
@@ -63,6 +69,7 @@ import { pollDepartures } from './lib/departures';
 import { getRouteColor } from './lib/routeColors';
 import type { StopsArrivalsResponse } from './types';
 import type { VehiclePosition, Alert } from './types';
+import './components/mobile.css';
 
 function App() {
   const [liveTrams, setLiveTrams] = useState<Record<string, VehiclePosition>>({});
@@ -95,6 +102,7 @@ function App() {
   const isMobile = useIsMobile();
   const [journey, setJourney] = useState<JourneySelection | null>(null);
   const [journeyOpen, setJourneyOpen] = useState(false);
+  const [journeyCollapsed, setJourneyCollapsed] = useState(false);
   const [departuresOpen, setDeparturesOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const hasJourney = journey !== null;
@@ -402,6 +410,17 @@ function App() {
     }
   }, [isDetailCollapsed, isMobile]);
 
+  // A phone shows a vehicle folded first: it was picked off the map, and the map
+  // is where it is. Not when a scheduled trip's vehicle turns up, though — the
+  // reader may be in the middle of its stops. Laid out before painting, so the
+  // full sheet never flashes past.
+  const wasScheduledRef = useRef(false);
+  useLayoutEffect(() => {
+    if (isMobile && trackedVehicleId !== null && !wasScheduledRef.current) setIsDetailCollapsed(true);
+    wasScheduledRef.current = selection?.kind === 'scheduledTrip';
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new pick folds the sheet
+  }, [trackedVehicleId, selectedKey, isMobile]);
+
   useEdgeSwipe({
     filterCollapsed: isFilterCollapsed,
     setFilterCollapsed: setIsFilterCollapsed,
@@ -570,19 +589,12 @@ function App() {
     [selectedJunctionId, trafficLightFeatures],
   );
 
-  // Bottom tab bar state (mobile only): drives which bottom sheet is expanded, and
-  // null when none is — the map is then fully visible.
-  const hasDetailSelection = selection !== null;
-  const activeMobileTab: MobileTab | null = !isFilterCollapsed
-    ? 'lines'
-    : hasDetailSelection && !isDetailCollapsed
-    ? 'details'
-    : null;
-
-  // A bottom sheet covers most of the screen on a phone, and the corner chips
-  // float above it — so they get out of the way while one is open rather than
-  // sitting on top of the sheet's own header.
-  const mobileSheetOpen = isMobile && activeMobileTab !== null;
+  // A phone has one surface at the bottom of the screen: a sheet while one is
+  // open, otherwise the bar — the home bar with nothing picked, or the way back
+  // to the details of whatever is.
+  const mobileSheetOpen =
+    isMobile && (!isFilterCollapsed || departuresOpen ||
+      (selection !== null ? !isDetailCollapsed : journeyOpen && !journeyCollapsed));
 
   // The timelapse takes the whole map over. Everything that belongs to *now* —
   // the line filters, the mode and view chips, the journey planner, the
@@ -610,14 +622,13 @@ function App() {
       (stop) => stop.gtfsId?.replace(/^HSL:/, '') === target)?.name ?? null;
   }, [rideVehicle, selectedTripDetails]);
 
-  // Every bar button toggles: tapping the open sheet closes it back to the map.
-  const handleMobileTabSelect = (tab: MobileTab) => {
-    if (tab === 'details') {
-      setIsDetailCollapsed(!isDetailCollapsed);
-      return;
-    }
-    setIsFilterCollapsed(!isFilterCollapsed);
-  };
+  const mobileBarShown = isMobile && !replayActive && !mobileSheetOpen;
+  // What a put-away sheet is about, in the words its own header uses.
+  const peekLabel = openStop
+    ? openStop.stop.name
+    : selectedJunction
+    ? selectedJunction.properties.junction
+    : null;
 
   // What the map is told, grouped by what it is about. Assembled here rather
   // than spread across thirty-seven attributes on the element below.
@@ -674,7 +685,59 @@ function App() {
     onVisibleStopsChange: setLabelStopIds,
   };
 
+  const viewSettings = {
+    mapTheme,
+    setMapTheme,
+    satelliteAvailable,
+    is3D,
+    setIs3D,
+    always3DVehicles,
+    setAlways3DVehicles,
+    showRoutes,
+    setShowRoutes,
+    showRainRadar,
+    setShowRainRadar,
+  };
+
+  const timelapse = {
+    cursor: replay.cursor,
+    range: replay.range,
+    playing: replay.playing,
+    speed: replay.speed,
+    loading: replay.loading,
+    inGap: replay.inGap,
+    error: replay.error,
+    days: replay.index?.days ?? null,
+    retentionDays: replay.index?.retentionDays ?? 0,
+    onSeek: replay.controls.seek,
+    onToggle: replay.controls.toggle,
+    onSpeed: replay.controls.setSpeed,
+    onExit: replay.controls.exit,
+  };
+
+  const ridingSelected = rideVehicle !== null && trackedVehicleId === ride.rideVehicleId;
+  const alightBanner = (
+    <AlightBanner alert={alight} notifications={alightNotifications} hidden={replayActive} />
+  );
+  const ridePanel = (
+    <RidePanel
+      detection={ride}
+      hidden={replayActive}
+      // A phone offers to look only from the home and journey bars; one that
+      // shows something picked off the map has its own question to answer.
+      locating={locating && !(isMobile && selection !== null)}
+      rideLine={rideVehicle?.desi ?? null}
+      // The vehicle's own bar, right below, names the next stop.
+      rideNextStop={isMobile && ridingSelected ? null : rideNextStop}
+    />
+  );
+  const mobileNotice = {
+    bar: <>{alightBanner}{ridePanel}</>,
+    sheet: alight?.phase === 'next' || alight?.phase === 'now' ? alightBanner : null,
+  };
+
   return (
+    <MobileNoticeContext value={mobileNotice}>
     <div className="dashboard-container">
       {/* Fullscreen Map Canvas */}
       <Map
@@ -705,11 +768,34 @@ function App() {
           selectedStop={openStop?.stop ?? null}
           selectedStopRoutes={stopRoutes}
           onSelectVehicle={handleSelectVehicleById}
+          modeSettings={
+            // A selected journey decides which modes show, whatever these say.
+            !journeyFocused && <ModeSettings modes={showModes} onToggle={toggleMode} />
+          }
+          viewSettings={<ViewSettings {...viewSettings} />}
+          footer={
+            <div className="map-sheet-foot">
+              {replay.available && (
+                <button
+                  type="button"
+                  className="map-sheet-replay"
+                  onClick={() => {
+                    setIsFilterCollapsed(true);
+                    replay.controls.enter();
+                  }}
+                >
+                  Replay past days
+                </button>
+              )}
+              {isMobile && <VersionBadge />}
+            </div>
+          }
         />
       )}
 
-      {/* Floating top-center tram telemetry card */}
-      {trackedVehicle && (
+      {/* Floating top-center tram telemetry card. A phone has the same in its
+          bottom bar. */}
+      {trackedVehicle && !isMobile && (
         <TramCard
           tram={trackedVehicle}
           onClose={clearSelection}
@@ -720,7 +806,7 @@ function App() {
       )}
 
       {/* Schedule detail panel (right side) */}
-      {selectedVehicle && (
+      {selectedVehicle && !isMobile && (
         <TramPopup
           tram={selectedVehicle}
           isCollapsed={isDetailCollapsed}
@@ -731,6 +817,25 @@ function App() {
           error={tripDetailsError}
           vehicles={trams}
           onSelectVehicle={handleSelectVehicleById}
+        />
+      )}
+
+      {selectedVehicle && isMobile && !replayActive && isFilterCollapsed && (
+        <VehicleSheet
+          key={selectedVehicle.tripId}
+          vehicle={selectedVehicle}
+          live={trackedVehicle !== null}
+          vehicles={trams}
+          tripDetails={selectedTripDetails}
+          failed={tripDetailsError !== null}
+          alerts={alerts}
+          now={now}
+          isFollowing={isFollowing}
+          onToggleFollow={ridingSelected ? undefined : () => setIsFollowing(!isFollowing)}
+          isCollapsed={isDetailCollapsed}
+          onToggleCollapse={() => setIsDetailCollapsed(!isDetailCollapsed)}
+          onSelectVehicle={handleSelectVehicleById}
+          onClose={clearSelection}
         />
       )}
 
@@ -775,8 +880,14 @@ function App() {
       {/* Destination search / journey planner (top-center) */}
       <JourneySearch
         onSelectionChange={setJourney}
+        open={journeyOpen}
         onOpenChange={handleJourneyOpenChange}
-        hidden={replayActive || departuresOpen || trackedVehicle !== null}
+        collapsed={journeyCollapsed}
+        onCollapsedChange={setJourneyCollapsed}
+        // Whatever is picked off a phone's map takes the bottom of the screen
+        // from the journey, and gives it back when it is closed.
+        hidden={replayActive || departuresOpen || trackedVehicle !== null ||
+          (isMobile && (selection !== null || !isFilterCollapsed))}
         isMobile={isMobile}
         alerts={alerts}
         vehicles={vehicles}
@@ -788,86 +899,94 @@ function App() {
       <DeparturesPanel
         isMobile={isMobile}
         hidden={replayActive || journeyOpen || trackedVehicle !== null}
+        open={departuresOpen}
         onOpenChange={setDeparturesOpen}
         onSelectStop={(stop, extras) =>
           handleSelectStop({ id: stop.gtfsId, name: stop.name, code: stop.code, lat: stop.lat, lng: stop.lon, ...extras })}
       />
 
-      {/* The bottom dock: when to get off, and which vehicle you are in */}
-      <div className="map-bottom-dock">
-        <AlightBanner
-          alert={alight}
-          notifications={alightNotifications}
-          hidden={replayActive || mobileSheetOpen}
-        />
-        <RidePanel
-          detection={ride}
-          hidden={replayActive || mobileSheetOpen}
-          locating={locating}
-          rideLine={rideVehicle?.desi ?? null}
-          rideNextStop={rideNextStop}
-        />
-      </div>
+      {/* The bottom dock: when to get off, and which vehicle you are in. A phone
+          says both in its bottom bar. */}
+      {!isMobile && (
+        <div className="map-bottom-dock">
+          {alightBanner}
+          {ridePanel}
+        </div>
+      )}
 
-      {/* Quick vehicle-mode shortcuts (top-right corner) */}
-      {/* While a journey is selected the map shows its modes whatever these
-          say, so they are put away rather than left switching nothing. */}
-      <ModeToggles
-        hidden={mobileSheetOpen || replayActive || journeyFocused}
-        modes={showModes}
-        onToggle={toggleMode}
-      />
-
-      {/* Map view shortcuts: light/dark and 3D (top-left corner) */}
-      {/* On a phone the journey bar needs the width of the screen. */}
-      <ViewToggles
-        hidden={mobileSheetOpen || replayActive || (isMobile && journeyOpen)}
-        mapTheme={mapTheme}
-        setMapTheme={setMapTheme}
-        satelliteAvailable={satelliteAvailable}
-        is3D={is3D}
-        setIs3D={setIs3D}
-        always3DVehicles={always3DVehicles}
-        setAlways3DVehicles={setAlways3DVehicles}
-        showRoutes={showRoutes}
-        setShowRoutes={setShowRoutes}
-        showRainRadar={showRainRadar}
-        setShowRainRadar={setShowRainRadar}
-      />
+      {/* A desktop keeps its switches in the corners of the map: vehicle modes on
+          the right, map view on the left. A phone has them in the Map sheet.
+          While a journey is selected the map shows its modes whatever the mode
+          chips say, so they are put away rather than left switching nothing. */}
+      {!isMobile && (
+        <>
+          <ModeToggles hidden={replayActive || journeyFocused} modes={showModes} onToggle={toggleMode} />
+          <ViewToggles hidden={replayActive} {...viewSettings} />
+        </>
+      )}
 
       {/* Version Badge — clicking it reveals the timelapse controls. Once they
           are open the panel carries its own exit, so the badge steps aside too. */}
-      {!replayActive && (
+      {!isMobile && !replayActive && (
         <VersionBadge onReveal={replay.available ? () => replay.controls.enter() : undefined} />
       )}
 
-      {replayActive && (
-        <TimelapsePanel
-          cursor={replay.cursor}
-          range={replay.range}
-          playing={replay.playing}
-          speed={replay.speed}
-          loading={replay.loading}
-          inGap={replay.inGap}
-          error={replay.error}
-          days={replay.index?.days ?? null}
-          retentionDays={replay.index?.retentionDays ?? 0}
-          onSeek={replay.controls.seek}
-          onToggle={replay.controls.toggle}
-          onSpeed={replay.controls.setSpeed}
-          onExit={replay.controls.exit}
+      {replayActive && !isMobile && <TimelapsePanel {...timelapse} />}
+
+      {/* A phone's stop or junction sheet has the bottom of the screen while it
+          is open; the playback goes on behind it. */}
+      {replayActive && isMobile && (isDetailCollapsed || !(openStop || selectedJunction)) && (
+        <TimelapseSheet
+          {...timelapse}
+          vehicle={trackedVehicle}
+          headsign={selectedTripDetails?.headsign}
+          isFollowing={isFollowing}
+          onToggleFollow={() => setIsFollowing(!isFollowing)}
+          onCloseVehicle={clearSelection}
         />
       )}
 
-      {/* Mobile bottom tab bar: toggles the settings, lines, and details sheets */}
-      {isMobile && !replayActive && (
-        <BottomNav
-          active={activeMobileTab}
-          hasDetails={hasDetailSelection}
-          onSelect={handleMobileTabSelect}
+      {mobileBarShown && (
+        <button
+          type="button"
+          className="map-button"
+          onClick={() => setIsFilterCollapsed(false)}
+          aria-label="Map and filters"
+        >
+          <Layers size={22} aria-hidden="true" />
+        </button>
+      )}
+
+      {mobileBarShown && selection === null && !journeyOpen && (
+        <MobileHome
+          locating={locating}
+          alerts={alerts}
+          onSearch={() => handleJourneyOpenChange(true)}
+          onOpenStop={(stop, distance) =>
+            handleSelectStop({ id: stop.gtfsId, name: stop.name, code: stop.code, lat: stop.lat, lng: stop.lon, distance })}
+          onOpenDeparture={(departure) => {
+            setSelection(tripSelection(departure.tripId, departure.line, vehicles));
+            setIsDetailCollapsed(false);
+          }}
+          onBrowseStops={() => setDeparturesOpen(true)}
         />
       )}
+
+      {mobileBarShown && peekLabel !== null && (
+        <MobileBar label="Selection">
+          <div className="mobile-peek">
+            <button type="button" className="mobile-row" onClick={() => setIsDetailCollapsed(false)}>
+              <span className="mobile-row__main">{peekLabel}</span>
+              <ChevronUp size={20} role="img" aria-label="Show details" />
+            </button>
+            <button type="button" className="mobile-peek__close" onClick={clearSelection} aria-label="Close">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </MobileBar>
+      )}
     </div>
+    </MobileNoticeContext>
   );
 }
 

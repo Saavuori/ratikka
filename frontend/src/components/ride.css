@@ -112,12 +112,3 @@
   outline: 2px solid var(--accent-green);
   outline-offset: 2px;
 }
-
-/* On a phone the tab bar owns the bottom edge, and the version badge sits just
-   above it on the left — so the control clears both rather than landing on
-   them. */
-@media (max-width: 768px) {
-  .map-bottom-dock {
-    bottom: calc(var(--bottom-nav-h) + 56px + env(safe-area-inset-bottom));
-  }
-}

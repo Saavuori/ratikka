@@ -40,8 +40,18 @@
   --alert-severe: #f87171;
   --link: #38bdf8;
 
-  /* Mobile bottom tab bar height, including its own padding (excludes safe-area inset) */
-  --bottom-nav-h: 60px;
+  /* How much of the bottom edge the phone's bar covers, safe area included.
+     MobileBar sets it while it is on screen. */
+  --mobile-bar-h: env(safe-area-inset-bottom);
+
+  /* Phone sheets are opaque: they cover the map rather than tint it. */
+  /* Not quite opaque on purpose: Chromium can take a fully opaque scrolling
+     sheet to cover the whole map and stop drawing the map behind it. */
+  --bg-sheet: rgba(11, 18, 32, 0.99);
+  --bg-field: #1c2637;
+  --border-chip: #475569;
+  --sheet-accent: #047857;
+  --sheet-accent-text: #34d399;
 
   --version-badge-tag: #34d399;
   --version-badge-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -69,6 +79,11 @@
   --alert-warning: #b45309;
   --alert-severe: #dc2626;
   --link: #0369a1;
+
+  --bg-sheet: rgba(255, 255, 255, 0.99);
+  --bg-field: #eef2f1;
+  --border-chip: #cbd5e1;
+  --sheet-accent-text: #047857;
 
   --version-badge-tag: #047857;
   --version-badge-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
@@ -247,10 +262,6 @@ body {
   display: block;
 }
 
-.mobile-line-badge {
-  display: none;
-}
-
 /* Sidebar Collapse Toggle Tab */
 .filter-toggle-tab {
   display: none !important;
@@ -286,10 +297,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.filter-toggle-tab .icon-mobile {
-  display: none;
 }
 
 /* The part of a detail panel that stays put while its body scrolls. */
@@ -356,10 +363,6 @@ body {
   justify-content: center;
 }
 
-.detail-toggle-tab .icon-mobile {
-  display: none;
-}
-
 .desi-circle {
   width: 40px;
   height: 40px;
@@ -415,13 +418,13 @@ body {
 .callout-val {
   font-size: 0.9rem;
   font-weight: 800;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .callout-val.next-name {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text-primary);
 }
 
 .callout-val.next-eta {
@@ -781,7 +784,7 @@ body {
 
 .close-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 /* Version Badge */
@@ -1346,7 +1349,7 @@ body {
 .tram-card-route {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-primary);
   max-width: 180px;
   white-space: nowrap;
   overflow: hidden;
@@ -1369,7 +1372,7 @@ body {
 
 .tram-card-close:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 /* MapLibre Controls safe area offset */
@@ -1381,34 +1384,6 @@ body {
 /* Drag handle affordance shown atop bottom sheets on mobile (hidden on desktop) */
 .sheet-handle {
   display: none;
-}
-
-/* Bottom Tab Bar (mobile only) */
-.bottom-nav {
-  display: none;
-}
-
-.bottom-nav-btn {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 6px 4px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.bottom-nav-btn.active {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.12);
 }
 
 /* ============================================================
@@ -1834,44 +1809,11 @@ body {
 .journey-collapsed-step { width: 28px; }
 .journey-collapsed-step:disabled { opacity: 0.3; cursor: default; }
 
-/* Mobile responsive bottom navigation area safety adjustments */
+/* The phone layout's sheets. What they hold is styled in components/mobile.css. */
 @media (max-width: 768px) {
-  .version-badge {
-    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
-    left: 12px;
-    /* Sit behind bottom sheets (z-index: 10) so an expanded sheet fully covers it */
-    z-index: 9;
-    /* A finger needs more than nine-point type to land on: this is what opens
-       the timelapse, so it is padded out to a target a thumb can hit. */
-    padding: 10px 14px;
-    min-height: 36px;
-    box-sizing: border-box;
-  }
   .maplibregl-ctrl-bottom-right,
   .maplibregl-ctrl-bottom-left {
-    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom)) !important;
-  }
-
-  /* Mobile close chevron styles */
-  .mobile-close-btn {
-    display: flex !important;
-  }
-
-  .bottom-nav {
-    display: flex;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 200;
-    background: var(--bg-panel);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-top: 1px solid var(--border-glow);
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
-    gap: 4px;
-    justify-content: space-around;
-    box-shadow: 0 -8px 24px -8px rgba(0, 0, 0, 0.4);
+    bottom: calc(var(--mobile-bar-h) + 12px) !important;
   }
 
   /* Filter panel & detail popups become full-width bottom sheets, replacing the
@@ -1883,7 +1825,7 @@ body {
     top: auto;
     left: 0;
     right: 0;
-    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    bottom: 0;
     width: 100%;
     height: auto;
     max-height: 62vh;
@@ -1898,6 +1840,22 @@ body {
     cursor: default;
   }
 
+  .filter-panel,
+  .detail-popup,
+  .journey-sheet,
+  .departures-panel {
+    background: var(--bg-sheet);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* The Map sheet holds every switch there is, so it may stand taller. */
+  .filter-panel:not(.collapsed) {
+    max-height: 78vh;
+    max-height: 78dvh;
+  }
+  .filter-panel > * { flex-shrink: 0; }
+
   .filter-panel.collapsed,
   .detail-popup.collapsed {
     max-height: 0;
@@ -1908,69 +1866,6 @@ body {
     pointer-events: none;
   }
 
-  /* The stop sheet keeps its own head fixed and scrolls only the timetable, so
-     the stop's name, its save button and the alert summary stay reachable
-     however far down the departures you are. */
-  .detail-popup.stop-popup {
-    overflow: hidden;
-  }
-
-  /* The timetable is what the sheet is for — give it as much of the phone as
-     the map can spare. Scoped away from `.collapsed`, which zeroes the same
-     property from an earlier rule of equal specificity. */
-  .detail-popup.stop-popup:not(.collapsed) {
-    max-height: 78vh;
-    max-height: 78dvh;
-  }
-
-  /* The coloured chips already say which lines these are; the label above them
-     only costs a row of the timetable. */
-  .stop-popup .stop-lines .legend-title {
-    display: none;
-  }
-
-  .stop-popup .route-chip {
-    padding: 2px 7px;
-    font-size: 0.7rem;
-  }
-
-  .stop-popup .timeline-container {
-    max-height: none;
-    margin-top: 10px !important;
-  }
-
-  .stop-popup .panel-header {
-    padding-bottom: 10px !important;
-  }
-
-  /* The drag handle, the toggle tab and the bottom bar's Details button all
-     collapse the sheet already — a fourth chevron in the header only costs
-     width next to a long stop name. */
-  .stop-popup .panel-collapse-btn {
-    display: none !important;
-  }
-
-  /* Full-width it reads as the panel's primary action, which it is not. */
-  .stop-popup .save-stop-button {
-    align-self: flex-start;
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 0.7rem;
-  }
-
-  .stop-popup .departures-heading {
-    margin: 12px 0 4px;
-  }
-
-  .stop-popup .departures-freshness {
-    margin: 0;
-    font-size: 0.62rem;
-  }
-
-  .stop-popup .routes-chips {
-    margin: 6px 0 10px 0;
-  }
-
   .sheet-handle {
     display: block;
     width: 36px;
@@ -1978,35 +1873,15 @@ body {
     border-radius: 2px;
     background: rgba(148, 163, 184, 0.4);
     margin: 0 auto 10px auto;
+    position: relative;
     flex-shrink: 0;
     cursor: pointer;
   }
-
-  /* Journey planner spans the width on small screens */
-  .journey-launcher {
-    top: 12px;
-  }
-  .journey-collapsed-bar {
-    top: 12px;
-  }
-  .journey-panel {
-    top: 10px;
-    width: calc(100vw - 20px);
-    max-width: none;
-    /* Cap the height so the lower part of the map (and the highlighted route)
-       stays visible while the planner is expanded. */
-    max-height: 60dvh;
-  }
-  .journey-panel.mobile .journey-results,
-  .journey-panel.mobile .journey-suggestions {
-    /* No fixed budget for the rows above: they vary with wrapping and with the
-       on-screen keyboard, and any guess left the list at zero height. */
-    max-height: none;
-  }
-  /* While a place is being picked the keyboard eats most of the screen, so give
-     the whole panel to the field and its suggestions. */
-  .journey-panel.mobile.picking {
-    max-height: calc(100dvh - 20px);
+  /* The bar is thin to look at, not to hit. */
+  .sheet-handle::after {
+    content: '';
+    position: absolute;
+    inset: -8px -64px -10px;
   }
 }
 
@@ -2107,42 +1982,13 @@ body {
   border-color: var(--accent-green);
 }
 
-/* A bottom sheet owns the screen on a phone; the chips would otherwise float
-   over its header. `visibility` (not just opacity) also takes them out of the
-   tab order while they are away. */
+/* Put away while the timelapse or a journey owns the map. `visibility` (not
+   just opacity) also takes them out of the tab order while they are away. */
 .corner-toggles--hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   transition: opacity 0.2s ease, visibility 0.2s ease;
-}
-
-@media (max-width: 768px) {
-  /* Stack in the corners on phones: the journey launcher owns the top centre,
-     and two horizontal rows would run into it on a narrow screen. */
-  .corner-toggles {
-    top: 12px;
-    flex-direction: column;
-  }
-  .mode-toggles {
-    right: 12px;
-  }
-  .view-toggles {
-    left: 12px;
-  }
-  .corner-toggles__chips {
-    flex-direction: column;
-  }
-  /* Stacked, the row folds upwards into its corner. */
-  .corner-toggles__fold svg {
-    transform: rotate(90deg);
-  }
-  .mode-toggles .corner-toggles__fold svg {
-    transform: rotate(-90deg);
-  }
-  .corner-toggles--collapsed .corner-toggles__fold svg {
-    transform: none;
-  }
 }
 
 /* Timelapse panel — the replay controls, revealed from the version badge. It is
@@ -2379,14 +2225,4 @@ body {
 .timelapse-panel__status {
   font-size: 10px;
   color: var(--text-secondary);
-}
-
-@media (max-width: 768px) {
-  /* The tab bar is hidden while a replay plays, so the panel takes the bottom
-     edge itself and leaves the rest of a small screen to the map. */
-  .timelapse-panel {
-    left: 8px;
-    right: 8px;
-    width: auto;
-  }
 }

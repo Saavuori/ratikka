@@ -21,7 +21,9 @@ export interface DeparturesPanelProps {
   onSelectStop: (stop: StopInfo, extras?: StopSelectionExtras) => void;
   hidden?: boolean;
   isMobile: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** The parent owns this: a phone opens the panel from the home bar. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 interface Preview {
@@ -29,8 +31,7 @@ interface Preview {
   failed: boolean;
 }
 
-export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpenChange }: DeparturesPanelProps) {
-  const [open, setOpen] = useState(false);
+export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, open, onOpenChange }: DeparturesPanelProps) {
   const [tab, setTab] = useState<'nearby' | 'saved'>('saved');
   const { savedStops, toggleStop } = useSavedStops();
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
@@ -49,11 +50,10 @@ export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpen
   const visible = open && !hidden;
   const stops: StopInfo[] = (tab === 'saved' ? savedStops : nearby).slice(0, MAX_SAVED_STOPS);
   const stopIds = JSON.stringify(stops.map((stop) => stop.gtfsId));
-  const reportOpen = useEffectEvent((value: boolean) => onOpenChange?.(value));
+  const closeWhenHidden = useEffectEvent(() => { if (open) onOpenChange(false); });
   const cancelLocation = useEffectEvent(() => { locationRequest.current++; });
 
   useEffect(() => {
-    reportOpen(visible);
     if (visible) closeButton.current?.focus();
     else {
       locationRequest.current++;
@@ -63,7 +63,7 @@ export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpen
   }, [visible]);
 
   useEffect(() => {
-    if (hidden) setOpen(false);
+    if (hidden) closeWhenHidden();
   }, [hidden]);
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpen
         return;
       }
       setCoords({ lat: latitude, lon: longitude });
-      setOpen(false);
+      onOpenChange(false);
       onSelectStop(nearest, { distance: nearest.distance, autoTrack: true });
     } catch (error) {
       if (request !== locationRequest.current) return;
@@ -180,13 +180,13 @@ export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpen
   };
 
   const close = () => {
-    setOpen(false);
+    onOpenChange(false);
     requestAnimationFrame(() => launcher.current?.focus());
   };
 
-  if (hidden) return null;
+  if (hidden || (!open && isMobile)) return null;
   if (!open) return (
-    <button ref={launcher} type="button" className="departures-launcher" onClick={() => setOpen(true)} aria-expanded={false}>
+    <button ref={launcher} type="button" className="departures-launcher" onClick={() => onOpenChange(true)} aria-expanded={false}>
       <Clock size={16} aria-hidden="true" /> Departures
     </button>
   );
@@ -255,7 +255,7 @@ export function DeparturesPanel({ onSelectStop, hidden = false, isMobile, onOpen
                 type="button"
                 className="departures-stop-select"
                 onClick={() => {
-                  setOpen(false);
+                  onOpenChange(false);
                   onSelectStop(stop, { distance });
                 }}
               >

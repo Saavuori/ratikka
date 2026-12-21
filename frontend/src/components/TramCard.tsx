@@ -178,7 +178,7 @@ export const TramCard: React.FC<TramCardProps> = ({ tram, onClose, isFollowing, 
           transition: 'all 0.2s ease',
         }}
         onMouseEnter={(e) => {
-          if (!isFollowing) e.currentTarget.style.color = '#e2e8f0';
+          if (!isFollowing) e.currentTarget.style.color = 'var(--text-primary)';
         }}
         onMouseLeave={(e) => {
           if (!isFollowing) e.currentTarget.style.color = '#94a3b8';

@@ -104,16 +104,26 @@ const SHEET_SETTLE_MS = 350;
 /**
  * Padding that frames an arrival in the part of the map nothing covers. On a
  * desktop the side panel leaves the map clear; on a phone the open bottom
- * sheet (or, failing that, the tab bar) takes the bottom of the screen, and
- * the floating search and departures buttons the top.
+ * sheet (or, failing that, the bar at the bottom) covers the lower part, and
+ * the vehicle card or the journey bar the top.
  */
 function arrivalFramePadding(container: HTMLElement): maplibregl.PaddingOptions {
   const box = container.getBoundingClientRect();
   if (box.width > 768) return { top: 96, bottom: 96, left: 96, right: 96 };
-  const cover = document.querySelector('.detail-popup:not(.collapsed)')
-    ?? document.querySelector('.bottom-nav');
+  return aboveSheet(box, '.detail-popup:not(.collapsed)', 120);
+}
+
+/** The same for a planned journey, whose list or bar holds the bottom of a phone. */
+function journeyFramePadding(container: HTMLElement): maplibregl.PaddingOptions {
+  const box = container.getBoundingClientRect();
+  if (box.width > 768) return { top: 90, bottom: 90, left: 60, right: 60 };
+  return aboveSheet(box, '.journey-sheet', 72);
+}
+
+/** What is left of a phone's map above the sheet, or the bar if it is folded. */
+function aboveSheet(box: DOMRect, sheet: string, top: number): maplibregl.PaddingOptions {
+  const cover = document.querySelector(sheet) ?? document.querySelector('.mobile-bar');
   const covered = cover ? Math.max(0, box.bottom - cover.getBoundingClientRect().top) : 0;
-  const top = 120;
   // Never squeeze the frame below a usable sliver, however tall the sheet.
   const bottom = Math.min(covered + 32, Math.max(32, box.height - top - 120));
   return { top, bottom, left: 48, right: 48 };
@@ -453,7 +463,7 @@ export const Map: React.FC<MapProps> = ({
     overlaysRef.current.routeGeometries(map, routeGeometriesRef.current, selectedLineRef.current);
 
     // Restore any active journey after a style/theme change
-    updateJourney(map, journeyLegsRef.current, journeyEndpointsRef.current, false);
+    updateJourney(map, journeyLegsRef.current, journeyEndpointsRef.current, null);
 
     // The style's own metro / commuter-rail station layers are drawn by our
     // stops_metro and stops_train layers instead, which follow the Metro and
@@ -772,6 +782,28 @@ export const Map: React.FC<MapProps> = ({
     return () => window.clearTimeout(timer);
   }, [arrivalFocusKey]);
 
+  // On a phone the stop sheet covers most of the map, usually including the
+  // stop it was opened for. Bring the stop into what is left above the sheet,
+  // once per stop, and only if it is not already there. The sheet is taken at
+  // its full height because it grows as the departures arrive.
+  const stopHasCoords = selectedStopCoords !== null;
+  useEffect(() => {
+    if (!selectedStopId || !stopHasCoords) return;
+    const timer = window.setTimeout(() => {
+      const map = mapRef.current;
+      const stop = arrivalStopCoordsRef.current;
+      const sheet = document.querySelector('.stop-sheet:not(.collapsed)');
+      if (!map || !map.getStyle() || !stop || !sheet || arrivalFocusRef.current) return;
+      const { width, height } = map.getContainer().getBoundingClientRect();
+      const clear = height - (parseFloat(getComputedStyle(sheet).maxHeight) || sheet.clientHeight);
+      const point = map.project(stop);
+      const margin = 48;
+      if (point.x >= margin && point.x <= width - margin && point.y >= margin && point.y <= clear - margin) return;
+      map.easeTo({ center: stop, offset: [0, (clear - height) / 2], zoom: Math.max(map.getZoom(), 14), duration: 600 });
+    }, SHEET_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [selectedStopId, stopHasCoords]);
+
   // Update selected stop data source dynamically
   useEffect(() => {
     const map = mapRef.current;
@@ -850,7 +882,7 @@ export const Map: React.FC<MapProps> = ({
     const shouldFit = fitKey !== '' && fitKey !== journeyFitKeyRef.current;
     journeyFitKeyRef.current = fitKey;
 
-    updateJourney(map, journeyLegs, journeyEndpoints, shouldFit);
+    updateJourney(map, journeyLegs, journeyEndpoints, shouldFit ? journeyFramePadding(map.getContainer()) : null);
   }, [journeyLegs, journeyEndpoints]);
 
   // Dynamic 3D Mode changes
