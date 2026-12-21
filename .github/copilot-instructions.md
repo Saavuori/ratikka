@@ -168,6 +168,11 @@ stages and the `docker-compose.yml` images. Majors come as their own PR, and
 MapLibre majors are ignored outright — v0.46.0 shipped a blank map through a
 green CI, so those need all three map checks run by hand.
 
+TypeScript is installed twice, on purpose. `@typescript/native` is TypeScript 7,
+which provides the `tsc` that `npm run build` runs. `typescript` is an alias for
+`@typescript/typescript6`, the TypeScript 6 API that `typescript-eslint` still
+needs: it refuses to load with 7. Drop the alias once it supports 7.
+
 Every ecosystem uses the `chore(deps)` / `chore(deps-dev)` commit prefix. That
 no longer decides whether a release happens, but it keeps dependency commits
 out of the `feat:` pattern so a batch of them cuts a patch, not a minor.
