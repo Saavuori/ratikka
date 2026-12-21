@@ -262,10 +262,6 @@ body {
   display: block;
 }
 
-.mobile-line-badge {
-  display: none;
-}
-
 /* Sidebar Collapse Toggle Tab */
 .filter-toggle-tab {
   display: none !important;
@@ -301,10 +297,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.filter-toggle-tab .icon-mobile {
-  display: none;
 }
 
 /* The part of a detail panel that stays put while its body scrolls. */
@@ -369,10 +361,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.detail-toggle-tab .icon-mobile {
-  display: none;
 }
 
 .desi-circle {
@@ -1821,27 +1809,11 @@ body {
 .journey-collapsed-step { width: 28px; }
 .journey-collapsed-step:disabled { opacity: 0.3; cursor: default; }
 
-/* Mobile responsive bottom navigation area safety adjustments */
+/* The phone layout's sheets. What they hold is styled in components/mobile.css. */
 @media (max-width: 768px) {
-  .version-badge {
-    bottom: calc(var(--mobile-bar-h) + 12px);
-    left: 12px;
-    /* Sit behind bottom sheets (z-index: 10) so an expanded sheet fully covers it */
-    z-index: 9;
-    /* A finger needs more than nine-point type to land on: this is what opens
-       the timelapse, so it is padded out to a target a thumb can hit. */
-    padding: 10px 14px;
-    min-height: 36px;
-    box-sizing: border-box;
-  }
   .maplibregl-ctrl-bottom-right,
   .maplibregl-ctrl-bottom-left {
     bottom: calc(var(--mobile-bar-h) + 12px) !important;
-  }
-
-  /* Mobile close chevron styles */
-  .mobile-close-btn {
-    display: flex !important;
   }
 
   /* Filter panel & detail popups become full-width bottom sheets, replacing the
@@ -1870,10 +1842,8 @@ body {
 
   .filter-panel,
   .detail-popup,
-  .journey-panel,
-  .journey-collapsed-bar,
-  .departures-panel,
-  .tram-card-overlay {
+  .journey-sheet,
+  .departures-panel {
     background: var(--bg-sheet);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -1912,33 +1882,6 @@ body {
     content: '';
     position: absolute;
     inset: -8px -64px -10px;
-  }
-
-  /* Journey planner spans the width on small screens */
-  .journey-launcher {
-    top: 12px;
-  }
-  .journey-collapsed-bar {
-    top: 12px;
-  }
-  .journey-panel {
-    top: 10px;
-    width: calc(100vw - 20px);
-    max-width: none;
-    /* Cap the height so the lower part of the map (and the highlighted route)
-       stays visible while the planner is expanded. */
-    max-height: 60dvh;
-  }
-  .journey-panel.mobile .journey-results,
-  .journey-panel.mobile .journey-suggestions {
-    /* No fixed budget for the rows above: they vary with wrapping and with the
-       on-screen keyboard, and any guess left the list at zero height. */
-    max-height: none;
-  }
-  /* While a place is being picked the keyboard eats most of the screen, so give
-     the whole panel to the field and its suggestions. */
-  .journey-panel.mobile.picking {
-    max-height: calc(100dvh - 20px);
   }
 }
 
@@ -2039,9 +1982,8 @@ body {
   border-color: var(--accent-green);
 }
 
-/* A bottom sheet owns the screen on a phone; the chips would otherwise float
-   over its header. `visibility` (not just opacity) also takes them out of the
-   tab order while they are away. */
+/* Put away while the timelapse or a journey owns the map. `visibility` (not
+   just opacity) also takes them out of the tab order while they are away. */
 .corner-toggles--hidden {
   opacity: 0;
   visibility: hidden;
@@ -2283,14 +2225,4 @@ body {
 .timelapse-panel__status {
   font-size: 10px;
   color: var(--text-secondary);
-}
-
-@media (max-width: 768px) {
-  /* The tab bar is hidden while a replay plays, so the panel takes the bottom
-     edge itself and leaves the rest of a small screen to the map. */
-  .timelapse-panel {
-    left: 8px;
-    right: 8px;
-    width: auto;
-  }
 }

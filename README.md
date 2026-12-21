@@ -15,7 +15,7 @@ A premium, high-performance web application mapping **all active Helsinki trams,
 
 ![HSL - LIVE on mobile: live map, lines sheet and vehicle telemetry](docs/screenshots/hsl_live_mobile.png)
 
-*The mobile UI on an iPhone-sized viewport. On phones the bottom bar holds the "Where to?" search and the next departures from your stop, and a single **Map** button opens the sheet with vehicle modes, lines, map style and replay. A selected vehicle is one sheet: destination, delay, next stop and **Follow**, pulled up for all stops and telemetry. (The screenshots predate this layout.)*
+*The mobile UI on an iPhone-sized viewport. On phones the bottom bar holds the "Where to?" search and the next departures from your stop, and a single **Map** button opens the sheet with vehicle modes, lines, map style and replay. A selected vehicle is one sheet: destination, delay, next stop and **Follow**, pulled up for all stops and telemetry. Journeys, ride-along and replay use the same bar and sheet. (The screenshots predate this layout.)*
 
 ---
 

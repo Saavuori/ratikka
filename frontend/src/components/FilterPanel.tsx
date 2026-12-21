@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { VehiclePosition, Alert } from '../types';
-import { ChevronLeft, ChevronRight, ChevronDown, SlidersHorizontal, AlertTriangle, ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, AlertTriangle, ExternalLink } from 'lucide-react';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { usePanelSwipe } from '../hooks/usePanelSwipe';
 import { getRouteColor, BUS_BLUE } from '../lib/routeColors';
@@ -161,9 +161,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         <span className="icon-desktop">
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </span>
-        <span className="icon-mobile">
-          {isCollapsed ? <SlidersHorizontal size={14} /> : <ChevronDown size={14} />}
-        </span>
       </button>
 
       {/* Header */}
@@ -304,7 +301,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         </>
       )}
 
-      <LineSpacing issues={spacingIssues} onSelectVehicle={onSelectVehicle} />
+      {/* A phone says this in the vehicle's own sheet, beside its speed. */}
+      {!isMobile && <LineSpacing issues={spacingIssues} onSelectVehicle={onSelectVehicle} />}
       {isMobile && footer}
 
       {/* Filter Section */}

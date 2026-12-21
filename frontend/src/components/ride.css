@@ -112,11 +112,3 @@
   outline: 2px solid var(--accent-green);
   outline-offset: 2px;
 }
-
-/* On a phone the bar owns the bottom edge, with the map's locate button just
-   above it on the right — so the dock clears both. */
-@media (max-width: 768px) {
-  .map-bottom-dock {
-    bottom: calc(var(--mobile-bar-h) + 64px);
-  }
-}

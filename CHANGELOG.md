@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.0] - 2026-12-21
+
+### Changed
+- **Journeys planned from the bottom of the phone screen.** "Where to?" now opens a sheet with just the two places. Once both are set, the routes are listed below the map, each with its lines, when to leave, when it arrives and how long it takes. Tap one and the sheet folds to that route. Boarding stops, platforms, transfers and alerts are behind "Stops and transfers", and a short note on the route says when something is wrong with it. The map frames the route in the space above the sheet.
+- **"Get off here" and ride-along are part of the bottom bar on phones.** They no longer float on cards over the map. When your stop is next, the notice also shows at the top of an open route, stop or vehicle sheet, where it used to be hidden.
+- **Larger replay controls on phones.** The replay of past days now uses the bottom bar: the time, the scrubber, play and ten minutes either way. Speeds and longer skips are one tap away. A vehicle you pick shows in the same bar instead of on a card at the top.
+- **Traffic light details use the same sheet as stops and vehicles on phones.** The text is larger and the sheet can be pulled down.
+
+### Removed
+- **Line spacing is no longer in the phone's Map sheet.** A vehicle's own sheet still shows it, under "Speed, doors and diagnostics". Desktop is unchanged.
+
+---
+
 ## [v1.5.0] - 2026-12-21
 
 ### Changed

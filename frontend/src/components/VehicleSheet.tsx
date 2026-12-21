@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react';
 import type { Alert, TripDetailsResponse, VehiclePosition } from '../types';
 import { useLastSeenStop } from '../hooks/useLastSeenStop';
@@ -10,6 +10,7 @@ import { vehicleAlerts } from '../lib/stopAlerts';
 import { delayText, stopWait } from '../lib/vehicleSheet';
 import { AlertList } from './AlertList';
 import { MobileBar } from './MobileBar';
+import { MobileNoticeContext } from './mobileNotice';
 import { SheetAlert } from './SheetAlert';
 import { VehicleDiagnostics, VehicleTelemetry } from './VehicleTechnical';
 
@@ -23,7 +24,8 @@ export interface VehicleSheetProps {
   alerts: Alert[];
   now: number;
   isFollowing: boolean;
-  onToggleFollow: () => void;
+  /** Absent while the map is locked to it because the reader is on board. */
+  onToggleFollow?: () => void;
   /** Folded to the few lines that matter, or pulled up to the stops. */
   isCollapsed: boolean;
   onToggleCollapse: () => void;
@@ -44,6 +46,7 @@ export const VehicleSheet: React.FC<VehicleSheetProps> = ({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [technical, setTechnical] = useState(false);
   const [showPassed, setShowPassed] = useState(false);
+  const notice = useContext(MobileNoticeContext);
   const body = useRef<HTMLDivElement>(null);
   const swipe = useSheetSwipe({
     onUp: isCollapsed ? onToggleCollapse : undefined,
@@ -98,7 +101,7 @@ export const VehicleSheet: React.FC<VehicleSheetProps> = ({
             )}
             <ChevronUp size={20} role="img" aria-label="Show all stops" />
           </button>
-          {live && (
+          {live && onToggleFollow && (
             <button
               type="button"
               className="sheet-action"
@@ -120,6 +123,7 @@ export const VehicleSheet: React.FC<VehicleSheetProps> = ({
         <div className="sheet-handle" onClick={onToggleCollapse} />
         {head}
       </div>
+      {notice.sheet}
       {relevant.length > 0 && (
         <SheetAlert
           alerts={relevant}
@@ -135,7 +139,7 @@ export const VehicleSheet: React.FC<VehicleSheetProps> = ({
         {alertsOpen && relevant.length > 0 && <AlertList alerts={relevant} />}
 
         {technical && live ? (
-          <div className="vehicle-sheet__technical">
+          <div className="sheet-technical">
             <VehicleTelemetry
               tram={vehicle}
               tripDetails={tripDetails}

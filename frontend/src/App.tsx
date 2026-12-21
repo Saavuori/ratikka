@@ -25,10 +25,12 @@ import { StopPopup } from './components/StopPopup';
 import { TrafficLightPopup } from './components/TrafficLightPopup';
 import { VersionBadge } from './components/VersionBadge';
 import { TimelapsePanel } from './components/TimelapsePanel';
+import { TimelapseSheet } from './components/TimelapseSheet';
 import { ModeToggles } from './components/ModeToggles';
 import { ViewToggles } from './components/ViewToggles';
 import { MobileBar } from './components/MobileBar';
 import { MobileHome } from './components/MobileHome';
+import { MobileNoticeContext } from './components/mobileNotice';
 import { ModeSettings, ViewSettings } from './components/MapSettings';
 import { ChevronUp, Layers, X } from 'lucide-react';
 import { JourneySearch, type JourneySelection } from './components/JourneySearch';
@@ -100,6 +102,7 @@ function App() {
   const isMobile = useIsMobile();
   const [journey, setJourney] = useState<JourneySelection | null>(null);
   const [journeyOpen, setJourneyOpen] = useState(false);
+  const [journeyCollapsed, setJourneyCollapsed] = useState(false);
   const [departuresOpen, setDeparturesOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const hasJourney = journey !== null;
@@ -590,7 +593,8 @@ function App() {
   // open, otherwise the bar — the home bar with nothing picked, or the way back
   // to the details of whatever is.
   const mobileSheetOpen =
-    isMobile && (!isFilterCollapsed || departuresOpen || (selection !== null && !isDetailCollapsed));
+    isMobile && (!isFilterCollapsed || departuresOpen ||
+      (selection !== null ? !isDetailCollapsed : journeyOpen && !journeyCollapsed));
 
   // The timelapse takes the whole map over. Everything that belongs to *now* —
   // the line filters, the mode and view chips, the journey planner, the
@@ -695,7 +699,45 @@ function App() {
     setShowRainRadar,
   };
 
+  const timelapse = {
+    cursor: replay.cursor,
+    range: replay.range,
+    playing: replay.playing,
+    speed: replay.speed,
+    loading: replay.loading,
+    inGap: replay.inGap,
+    error: replay.error,
+    days: replay.index?.days ?? null,
+    retentionDays: replay.index?.retentionDays ?? 0,
+    onSeek: replay.controls.seek,
+    onToggle: replay.controls.toggle,
+    onSpeed: replay.controls.setSpeed,
+    onExit: replay.controls.exit,
+  };
+
+  const ridingSelected = rideVehicle !== null && trackedVehicleId === ride.rideVehicleId;
+  const alightBanner = (
+    <AlightBanner alert={alight} notifications={alightNotifications} hidden={replayActive} />
+  );
+  const ridePanel = (
+    <RidePanel
+      detection={ride}
+      hidden={replayActive}
+      // A phone offers to look only from the home and journey bars; one that
+      // shows something picked off the map has its own question to answer.
+      locating={locating && !(isMobile && selection !== null)}
+      rideLine={rideVehicle?.desi ?? null}
+      // The vehicle's own bar, right below, names the next stop.
+      rideNextStop={isMobile && ridingSelected ? null : rideNextStop}
+    />
+  );
+  const mobileNotice = {
+    bar: <>{alightBanner}{ridePanel}</>,
+    sheet: alight?.phase === 'next' || alight?.phase === 'now' ? alightBanner : null,
+  };
+
   return (
+    <MobileNoticeContext value={mobileNotice}>
     <div className="dashboard-container">
       {/* Fullscreen Map Canvas */}
       <Map
@@ -752,8 +794,8 @@ function App() {
       )}
 
       {/* Floating top-center tram telemetry card. A phone has the same in its
-          vehicle sheet, except in the timelapse, whose panel holds the bottom. */}
-      {trackedVehicle && (!isMobile || replayActive) && (
+          bottom bar. */}
+      {trackedVehicle && !isMobile && (
         <TramCard
           tram={trackedVehicle}
           onClose={clearSelection}
@@ -789,7 +831,7 @@ function App() {
           alerts={alerts}
           now={now}
           isFollowing={isFollowing}
-          onToggleFollow={() => setIsFollowing(!isFollowing)}
+          onToggleFollow={ridingSelected ? undefined : () => setIsFollowing(!isFollowing)}
           isCollapsed={isDetailCollapsed}
           onToggleCollapse={() => setIsDetailCollapsed(!isDetailCollapsed)}
           onSelectVehicle={handleSelectVehicleById}
@@ -840,7 +882,12 @@ function App() {
         onSelectionChange={setJourney}
         open={journeyOpen}
         onOpenChange={handleJourneyOpenChange}
-        hidden={replayActive || departuresOpen || trackedVehicle !== null}
+        collapsed={journeyCollapsed}
+        onCollapsedChange={setJourneyCollapsed}
+        // Whatever is picked off a phone's map takes the bottom of the screen
+        // from the journey, and gives it back when it is closed.
+        hidden={replayActive || departuresOpen || trackedVehicle !== null ||
+          (isMobile && (selection !== null || !isFilterCollapsed))}
         isMobile={isMobile}
         alerts={alerts}
         vehicles={vehicles}
@@ -858,21 +905,14 @@ function App() {
           handleSelectStop({ id: stop.gtfsId, name: stop.name, code: stop.code, lat: stop.lat, lng: stop.lon, ...extras })}
       />
 
-      {/* The bottom dock: when to get off, and which vehicle you are in */}
-      <div className="map-bottom-dock">
-        <AlightBanner
-          alert={alight}
-          notifications={alightNotifications}
-          hidden={replayActive || mobileSheetOpen}
-        />
-        <RidePanel
-          detection={ride}
-          hidden={replayActive || mobileSheetOpen}
-          locating={locating}
-          rideLine={rideVehicle?.desi ?? null}
-          rideNextStop={rideNextStop}
-        />
-      </div>
+      {/* The bottom dock: when to get off, and which vehicle you are in. A phone
+          says both in its bottom bar. */}
+      {!isMobile && (
+        <div className="map-bottom-dock">
+          {alightBanner}
+          {ridePanel}
+        </div>
+      )}
 
       {/* A desktop keeps its switches in the corners of the map: vehicle modes on
           the right, map view on the left. A phone has them in the Map sheet.
@@ -891,29 +931,25 @@ function App() {
         <VersionBadge onReveal={replay.available ? () => replay.controls.enter() : undefined} />
       )}
 
-      {replayActive && (
-        <TimelapsePanel
-          cursor={replay.cursor}
-          range={replay.range}
-          playing={replay.playing}
-          speed={replay.speed}
-          loading={replay.loading}
-          inGap={replay.inGap}
-          error={replay.error}
-          days={replay.index?.days ?? null}
-          retentionDays={replay.index?.retentionDays ?? 0}
-          onSeek={replay.controls.seek}
-          onToggle={replay.controls.toggle}
-          onSpeed={replay.controls.setSpeed}
-          onExit={replay.controls.exit}
+      {replayActive && !isMobile && <TimelapsePanel {...timelapse} />}
+
+      {/* A phone's stop or junction sheet has the bottom of the screen while it
+          is open; the playback goes on behind it. */}
+      {replayActive && isMobile && (isDetailCollapsed || !(openStop || selectedJunction)) && (
+        <TimelapseSheet
+          {...timelapse}
+          vehicle={trackedVehicle}
+          headsign={selectedTripDetails?.headsign}
+          isFollowing={isFollowing}
+          onToggleFollow={() => setIsFollowing(!isFollowing)}
+          onCloseVehicle={clearSelection}
         />
       )}
 
-      {/* The planner covers the top of a phone's map until it has a route to show. */}
-      {mobileBarShown && !(journeyOpen && !journey) && (
+      {mobileBarShown && (
         <button
           type="button"
-          className={`map-button ${journeyOpen && !trackedVehicle ? 'map-button--lowered' : ''}`}
+          className="map-button"
           onClick={() => setIsFilterCollapsed(false)}
           aria-label="Map and filters"
         >
@@ -950,6 +986,7 @@ function App() {
         </MobileBar>
       )}
     </div>
+    </MobileNoticeContext>
   );
 }
 

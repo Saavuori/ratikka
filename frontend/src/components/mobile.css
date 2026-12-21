@@ -6,6 +6,8 @@
   right: 0;
   bottom: 0;
   z-index: 106;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
   border-radius: 24px 24px 0 0;
@@ -265,7 +267,7 @@
 .vehicle-stops__time { flex: none; font-variant-numeric: tabular-nums; }
 
 /* These cards are drawn for a narrow desktop panel; a phone needs them larger. */
-.vehicle-sheet__technical { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 12px; zoom: 1.2; }
+.sheet-technical { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 12px; zoom: 1.2; }
 
 .map-button {
   position: absolute;
@@ -284,8 +286,6 @@
   color: var(--text-primary);
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
 }
-/* The journey bar owns the top edge while it is up. */
-.map-button--lowered { top: calc(88px + env(safe-area-inset-top)); }
 
 .sheet-group { flex-shrink: 0; margin-top: 12px; }
 .sheet-group h2 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
@@ -339,3 +339,153 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* The journey planner: the places, the routes to them, and the chosen one. */
+.journey-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 106;
+  max-height: 60vh;
+  max-height: 60dvh;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom));
+  border-width: 1px 0 0;
+  border-radius: 24px 24px 0 0;
+}
+/* The keyboard covers the lower half, so the fields go to the top. */
+.journey-sheet--picking {
+  gap: 8px;
+  height: calc(100vh - 24px);
+  height: calc(100dvh - 24px - env(safe-area-inset-top));
+  max-height: none;
+}
+.journey-sheet .journey-fields { margin: 0; }
+.journey-sheet .journey-field {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 4px 0 14px;
+  border-color: transparent;
+  border-radius: 24px;
+  background: var(--bg-field);
+}
+.journey-sheet .journey-field:focus-within { border-color: var(--border-focus); }
+/* Below 16px iOS zooms the page in on the field. */
+.journey-sheet .journey-input { height: 100%; font-size: 16px; }
+.journey-sheet .journey-field-clear { width: 44px; height: 44px; }
+.journey-sheet .journey-swap { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--bg-field); color: inherit; }
+.journey-sheet .journey-suggestions { max-height: none; }
+.journey-sheet .journey-suggestion { min-height: 52px; font-size: 1rem; }
+.journey-sheet .journey-suggestion-locality { font-size: 0.9rem; }
+.journey-sheet__title { padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.journey-sheet .m-sheet__body { padding-top: 4px; }
+.journey-sheet__modes { flex-shrink: 0; padding: 12px 0; }
+
+.journey-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.journey-row + .journey-row { border-top: 1px solid var(--border-glow); }
+.journey-bar { margin-top: -8px; touch-action: none; }
+.journey-bar .journey-row { min-height: 60px; padding: 0; }
+.journey-row[aria-pressed="true"] .mobile-row__time { color: var(--sheet-accent-text); }
+.journey-row[aria-pressed="true"] { box-shadow: -16px 0 0 -12px var(--sheet-accent); }
+.journey-row__text { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.journey-row__when { color: var(--text-secondary); font-size: 0.95rem; }
+.journey-row__problem { display: flex; align-items: center; gap: 6px; color: var(--alert-warning); font-size: 0.9rem; }
+.journey-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.mobile-line--small { min-width: 30px; height: 30px; font-size: 0.9rem; }
+
+.journey-steps { margin: 0; padding: 0; list-style: none; }
+.journey-steps li { display: flex; gap: 12px; padding: 12px 0; }
+.journey-steps li + li { border-top: 1px solid var(--border-glow); }
+.journey-steps__mark { display: flex; flex: none; justify-content: center; min-width: 36px; }
+.journey-steps__text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.journey-steps__note { color: var(--text-secondary); font-size: 0.9rem; }
+.journey-steps__problem { color: var(--alert-severe); font-size: 0.9rem; }
+
+/* When to get off and which vehicle this is, said inside the bar or sheet
+   rather than on cards of their own. */
+.mobile-bar .alight-banner,
+.mobile-bar .ride-panel,
+.m-sheet .alight-banner {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 60px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bg-field);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* The bar no longer starts with what the handle belongs to. It still pulls. */
+.mobile-bar :is(.alight-banner, .ride-panel) ~ * { margin-top: 0; }
+.mobile-bar :is(.alight-banner, .ride-panel) ~ * .sheet-handle { display: none; }
+:is(.mobile-bar, .m-sheet) :is(.alight-text, .ride-text) strong { font-size: 1rem; }
+:is(.mobile-bar, .m-sheet) :is(.alight-text, .ride-text) span { font-size: 0.9rem; }
+:is(.mobile-bar, .m-sheet) .alight-banner:is(.next, .now) { background: var(--alert-severe); color: var(--bg-sheet); }
+:is(.mobile-bar, .m-sheet) .alight-banner:is(.next, .now) :is(.alight-text strong, .alight-text span, .alight-icon) { color: inherit; }
+:is(.mobile-bar, .m-sheet) :is(.alight-bell, .ride-button) {
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--bg-sheet);
+}
+/* In a sheet it follows the title rather than opening the bar. */
+.m-sheet .alight-banner { margin-top: 8px; }
+.mobile-bar .ride-button { font-size: 0.95rem; }
+.mobile-bar .ride-button.primary { border-color: var(--sheet-accent); background: var(--sheet-accent); color: #fff; }
+/* Only an offer, so it comes after what the bar is for. */
+.mobile-bar .ride-dock { order: 1; }
+.mobile-bar .ride-launcher {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--sheet-accent-text);
+  font-size: 0.95rem;
+}
+
+.replay-sheet { display: flex; flex-direction: column; gap: 8px; }
+.replay-sheet .m-sheet__title h2 { font-variant-numeric: tabular-nums; }
+.replay-sheet__vehicle { padding-bottom: 8px; border-bottom: 1px solid var(--border-glow); }
+.replay-sheet__controls { display: flex; align-items: center; gap: 8px; }
+.replay-sheet__play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--sheet-accent);
+  color: #fff;
+}
+.replay-sheet__more { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.replay-sheet .sheet-chip:disabled { opacity: 0.4; }
+.replay-sheet .timelapse-panel__track { flex: none; height: 44px; }
+.replay-sheet .timelapse-panel__coverage { top: 20px; background: var(--border-chip); }
+.replay-sheet .timelapse-panel__scrubber { height: 44px; }
+.replay-sheet .timelapse-panel__scrubber::-webkit-slider-runnable-track { height: 44px; }
+.replay-sheet .timelapse-panel__scrubber::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: 10px; background: var(--sheet-accent); }
+.replay-sheet .timelapse-panel__scrubber::-moz-range-thumb { width: 20px; height: 20px; background: var(--sheet-accent); }

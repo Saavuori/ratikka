@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { AlertTriangle, ChevronUp, Star, X } from 'lucide-react';
 import type { Alert, StopDepartureInfo } from '../types';
 import { MAX_SAVED_STOPS } from '../lib/departures';
@@ -6,6 +6,7 @@ import { boardDepartures } from '../lib/homeDepartures';
 import { useSheetSwipe } from '../hooks/useSheetSwipe';
 import { AlertList } from './AlertList';
 import { DepartureRow } from './DepartureRow';
+import { MobileNoticeContext } from './mobileNotice';
 import { SheetAlert } from './SheetAlert';
 
 export interface StopSheetProps {
@@ -41,6 +42,7 @@ export const StopSheet: React.FC<StopSheetProps> = ({
   onSelectDeparture, followingLine, onStopFollowing, peek, onExpand, isCollapsed, onToggleCollapse, onClose,
 }) => {
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const notice = useContext(MobileNoticeContext);
   const body = useRef<HTMLDivElement>(null);
   const swipe = useSheetSwipe({ onDown: onToggleCollapse });
   const [showFull, setShowFull] = useState(false);
@@ -82,6 +84,7 @@ export const StopSheet: React.FC<StopSheetProps> = ({
           </button>
         </header>
       </div>
+      {!isCollapsed && notice.sheet}
       {showFull && (
         <p className="mobile-note" role="status">
           You can save {MAX_SAVED_STOPS} stops. Remove one to save this one.

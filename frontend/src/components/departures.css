@@ -155,17 +155,6 @@
 .departure-status { display: block; margin-top: 3px; font-size: 0.65rem; color: var(--text-secondary); }
 .is-stale, .departures-freshness.is-stale { color: var(--text-secondary); font-weight: 700; }
 
-@media (max-width: 768px) {
-  .departures-launcher { top: 58px; }
-  .departures-panel.mobile {
-    top: 58px;
-    width: calc(100vw - 20px);
-    max-width: none;
-    max-height: 55dvh;
-  }
-  .departures-panel button, .save-stop-button { min-height: 40px; }
-}
-
 /* On a phone the board is a bottom sheet like the others. */
 @media (max-width: 768px) {
   .departures-panel.mobile {
@@ -181,4 +170,5 @@
     padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
     border-radius: 20px 20px 0 0;
   }
+  .departures-panel button { min-height: 44px; }
 }

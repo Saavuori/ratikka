@@ -1,12 +1,15 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Search, MapPin, Navigation, X, LocateFixed, ArrowRight, Bike, Footprints, Train, Bus, TrainFront, Ship, ArrowUpDown, Loader2, ChevronLeft, ChevronRight, Minimize2 } from 'lucide-react';
-import type { Alert, VehiclePosition, GeocodeResult, JourneyItinerary, JourneyLeg, JourneyEndpoint, JourneyStreetMode } from '../types';
+import { Search, MapPin, Navigation, X, LocateFixed, ArrowRight, Bike, Footprints, ArrowUpDown, Loader2, ChevronLeft, ChevronRight, Minimize2 } from 'lucide-react';
+import type { Alert, VehiclePosition, GeocodeResult, JourneyItinerary, JourneyEndpoint, JourneyStreetMode } from '../types';
 import { fetchGeocode, fetchJourneyPlan, fetchJourneyMonitor } from '../lib/api';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { usePersistedState } from '../hooks/usePersisted';
 import { findJourneyVehicle } from '../lib/journeyVehicles';
 import { chooseJourneyItinerary, findRefreshedItinerary, helsinkiDateTime, isBikeLeg, isJourneySourceStale, itineraryIdentity, journeyFetchedAt, journeyLegStatus, mergeMonitoredLegs, monitoredLegIds, nextOriginLookupGeneration, relevantJourneyAlerts, transferEstimates, JOURNEY_REFRESH_MS } from '../lib/journeyMonitor';
+import { formatClock, formatDistance, formatDuration, legColor } from '../lib/journeyFormat';
+import { JourneySheet } from './JourneySheet';
+import { LegModeIcon } from './LegModeIcon';
 import './JourneyMonitor.css';
 
 export interface JourneySelection {
@@ -21,7 +24,14 @@ interface JourneySearchProps {
   /** Whether the planner is open. The parent owns it: a phone opens it from the home bar. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Hide the collapsed launcher (e.g. while a top-center vehicle card is shown). */
+  /** Folded to a summary, so the route stays on the map and in view (closing, by contrast, clears it). */
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
+  /**
+   * Hide the collapsed launcher (e.g. while a top-center vehicle card is shown).
+   * On a phone it hides the open planner too, without clearing the journey:
+   * something else has the bottom of the screen.
+   */
   hidden?: boolean;
   isMobile: boolean;
   alerts?: Alert[];
@@ -36,65 +46,7 @@ const STREET_MODES: { mode: JourneyStreetMode; label: string; icon: React.ReactN
   { mode: 'bike', label: 'Bike', icon: <Bike size={14} /> },
 ];
 
-function formatDuration(seconds: number): string {
-  const mins = Math.round(seconds / 60);
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
-}
-
-function formatDistance(metres: number): string {
-  return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
-}
-
-function formatClock(epochMs: number): string {
-  return helsinkiDateTime(epochMs).time;
-}
-
-function legModeIcon(mode: string, size = 12) {
-  switch (mode.toUpperCase()) {
-    case 'WALK':
-      return <Footprints size={size} />;
-    case 'BICYCLE':
-      return <Bike size={size} />;
-    case 'BUS':
-      return <Bus size={size} />;
-    case 'RAIL':
-      return <TrainFront size={size} />;
-    case 'SUBWAY':
-      return <Train size={size} />;
-    case 'FERRY':
-      return <Ship size={size} />;
-    default:
-      return <Train size={size} />;
-  }
-}
-
-function legColor(leg: JourneyLeg): string {
-  if (!leg.transit) return '#94a3b8';
-  const c = leg.route?.color;
-  if (c) return c.startsWith('#') ? c : `#${c}`;
-  switch (leg.mode.toUpperCase()) {
-    case 'BUS':
-      return '#007ac9';
-    case 'TRAM':
-      return '#00985f';
-    case 'SUBWAY':
-      return '#ff6319';
-    case 'RAIL':
-      return '#8c4799';
-    case 'FERRY':
-      return '#00b9e4';
-    default:
-      return '#00985f';
-  }
-}
-
-export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange, open, onOpenChange, hidden = false, isMobile, alerts = [], vehicles = [], onSelectVehicle }) => {
-  // When collapsed the planner shrinks to a summary bar so the highlighted route
-  // stays on the map and remains visible (closing, by contrast, clears it).
-  const [collapsed, setCollapsed] = useState(false);
+export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange, open, onOpenChange, collapsed, onCollapsedChange: setCollapsed, hidden = false, isMobile, alerts = [], vehicles = [], onSelectVehicle }) => {
   const { coords, status: geoStatus, request: requestGeo } = useGeolocation();
 
   const [from, setFrom] = useState<JourneyEndpoint | null>(null);
@@ -136,6 +88,16 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
   const toInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { selectionCallback.current = onSelectionChange; }, [onSelectionChange]);
+  // Read when a plan comes back, which must not run again for a turned phone.
+  const showFirstRoute = useRef(() => {});
+  useEffect(() => {
+    showFirstRoute.current = () => {
+      // A phone's list leaves the map in view above it; the desktop planner
+      // covers the route, so it folds.
+      if (isMobile) setActiveField(null);
+      else setCollapsed(true);
+    };
+  }, [isMobile, setCollapsed]);
 
   const cancelPending = useCallback(() => {
     generationRef.current++;
@@ -237,10 +199,9 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
           setUnavailable(false);
           setError(null);
           selectionCallback.current({ from: f, to: t, itinerary: next });
-          // The point of planning is the route, and the expanded planner covers
-          // the map it is drawn on: show the first route at once. The other
-          // routes are a step away on the summary bar, the details a tap.
-          setCollapsed(true);
+          // The point of planning is the route: show the first one at once. The
+          // others are a step away, the details a tap.
+          showFirstRoute.current();
         } else {
           setError('No routes found for this trip.');
         }
@@ -318,6 +279,7 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
 
   useEffect(() => {
     if (!open || !selectedItinerary) return;
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [open, selectedItinerary]);
@@ -340,7 +302,8 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
       setTo(endpoint);
       setToText(endpoint.name);
     }
-    setActiveField(null);
+    // A phone asks for one place at a time: with nowhere to start from, that is next.
+    setActiveField(isMobile && field === 'to' && !from ? 'from' : null);
   };
 
   const handleUseCurrentLocation = () => {
@@ -451,7 +414,7 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
                   border: leg.transit ? 'none' : `1px ${isBikeLeg(leg) ? 'solid' : 'dashed'} var(--border-button-hover)`,
                 }}
               >
-                {legModeIcon(leg.mode)}
+                <LegModeIcon mode={leg.mode} />
                 {leg.transit && <span className="journey-leg-label">{leg.route?.shortName}</span>}
               </span>
               {!isLast && <span className="journey-leg-sep">›</span>}
@@ -474,6 +437,142 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
         <Search size={16} />
         <span>Where to?</span>
       </button>
+    );
+  }
+
+  const renderField = (field: 'from' | 'to') => {
+    const isFrom = field === 'from';
+    const value = isFrom ? fromText : toText;
+    const setValue = isFrom ? setFromText : setToText;
+    const clearEndpoint = () => {
+      originGenerationRef.current = nextOriginLookupGeneration(originGenerationRef.current, field);
+      if (isFrom) setFrom(null);
+      else setTo(null);
+    };
+
+    return (
+      <div className="journey-field">
+        <span className="journey-field-icon" style={{ color: isFrom ? 'var(--accent-green)' : 'var(--accent-coral)' }}>
+          {isFrom ? <Navigation size={15} /> : <MapPin size={15} />}
+        </span>
+        <input
+          ref={isFrom ? undefined : toInputRef}
+          className="journey-input"
+          type="text"
+          placeholder={isFrom ? 'Choose starting point' : 'Choose destination'}
+          value={value}
+          onChange={(e) => {
+            cancelPending();
+            setValue(e.target.value);
+            clearEndpoint();
+          }}
+          onFocus={() => setActiveField(field)}
+        />
+        {value && (
+          <button
+            className="journey-field-clear"
+            aria-label="Clear"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              cancelPending();
+              setValue('');
+              clearEndpoint();
+              setActiveField(field);
+            }}
+          >
+            <X size={13} />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const showSuggestions = activeField !== null && (suggestions.length > 0 || suggestLoading || activeField === 'from');
+
+  const fieldRows = (
+    <div className="journey-fields">
+      <div className="journey-fields-stack">
+        {renderField('from')}
+        {renderField('to')}
+      </div>
+      <button className="journey-swap" onClick={handleSwap} aria-label="Swap origin and destination" title="Swap">
+        <ArrowUpDown size={14} />
+      </button>
+    </div>
+  );
+
+  const suggestionList = showSuggestions && (
+    <div className="journey-suggestions">
+      {activeField === 'from' && (
+        <button className="journey-suggestion current-loc" onClick={handleUseCurrentLocation}>
+          <LocateFixed size={15} style={{ color: 'var(--accent-blue)' }} />
+          <span className="journey-suggestion-name">
+            {geoStatus === 'locating' ? 'Locating…' : 'Use current location'}
+          </span>
+        </button>
+      )}
+      {suggestLoading && suggestions.length === 0 && (
+        <div className="journey-suggestion muted">
+          <Loader2 size={14} className="spin" /> Searching…
+        </div>
+      )}
+      {suggestions.map((s) => (
+        <button
+          key={s.id + s.lat + s.lon}
+          className="journey-suggestion"
+          onClick={() => handlePickSuggestion(activeField!, s)}
+        >
+          <MapPin size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
+          <span className="journey-suggestion-text">
+            <span className="journey-suggestion-name">{s.name}</span>
+            {s.locality && s.locality !== s.name && (
+              <span className="journey-suggestion-locality">{s.locality}</span>
+            )}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+
+  if (isMobile) {
+    if (hidden) return null;
+    // The places are picked first, and again when the reader goes back to them.
+    const picking = !from || !to || activeField !== null;
+    return (
+      <JourneySheet
+        picker={picking ? (
+          <>
+            {fieldRows}
+            {error && !selectedItinerary && <p className="mobile-note" role="status">{error}</p>}
+            {suggestionList}
+          </>
+        ) : null}
+        onCancelPicking={from && to ? () => setActiveField(null) : undefined}
+        onEdit={() => setActiveField('to')}
+        onPickerShown={() => toInputRef.current?.focus()}
+        from={from?.name === CURRENT_LOCATION_LABEL ? 'your location' : from?.name ?? ''}
+        to={to?.name ?? ''}
+        itineraries={itineraries}
+        selected={selectedItinerary}
+        isSelected={isSelected}
+        onSelect={handleSelectItinerary}
+        loading={planLoading}
+        error={error ?? alternativesError}
+        onSearchAgain={() => { if (from && to) runPlan(from, to, streetMode); }}
+        streetModes={STREET_MODES}
+        streetMode={streetMode}
+        onStreetMode={setStreetMode}
+        stale={stale}
+        cancelled={!!cancelled}
+        transfers={transfers}
+        alerts={journeyAlerts}
+        vehicleFor={(leg) => findJourneyVehicle(leg, vehicles, now)}
+        onSelectVehicle={onSelectVehicle}
+        now={now}
+        isCollapsed={collapsed}
+        onToggleCollapse={() => setCollapsed(!collapsed)}
+        onClose={handleClose}
+      />
     );
   }
 
@@ -538,57 +637,8 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
     );
   }
 
-  const renderField = (field: 'from' | 'to') => {
-    const isFrom = field === 'from';
-    const value = isFrom ? fromText : toText;
-    const setValue = isFrom ? setFromText : setToText;
-    const clearEndpoint = () => {
-      originGenerationRef.current = nextOriginLookupGeneration(originGenerationRef.current, field);
-      if (isFrom) setFrom(null);
-      else setTo(null);
-    };
-
-    return (
-      <div className="journey-field">
-        <span className="journey-field-icon" style={{ color: isFrom ? 'var(--accent-green)' : 'var(--accent-coral)' }}>
-          {isFrom ? <Navigation size={15} /> : <MapPin size={15} />}
-        </span>
-        <input
-          ref={isFrom ? undefined : toInputRef}
-          className="journey-input"
-          type="text"
-          placeholder={isFrom ? 'Choose starting point' : 'Choose destination'}
-          value={value}
-          onChange={(e) => {
-            cancelPending();
-            setValue(e.target.value);
-            clearEndpoint();
-          }}
-          onFocus={() => setActiveField(field)}
-        />
-        {value && (
-          <button
-            className="journey-field-clear"
-            aria-label="Clear"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              cancelPending();
-              setValue('');
-              clearEndpoint();
-              setActiveField(field);
-            }}
-          >
-            <X size={13} />
-          </button>
-        )}
-      </div>
-    );
-  };
-
-  const showSuggestions = activeField !== null && (suggestions.length > 0 || suggestLoading || activeField === 'from');
-
   return (
-    <div className={`glass-panel journey-panel ${isMobile ? 'mobile' : ''} ${showSuggestions ? 'picking' : ''}`}>
+    <div className="glass-panel journey-panel">
       <div className="journey-header">
         <h2 className="journey-title">
           <Search size={15} /> Plan a journey
@@ -608,15 +658,7 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
         </div>
       </div>
 
-      <div className="journey-fields">
-        <div className="journey-fields-stack">
-          {renderField('from')}
-          {renderField('to')}
-        </div>
-        <button className="journey-swap" onClick={handleSwap} aria-label="Swap origin and destination" title="Swap">
-          <ArrowUpDown size={14} />
-        </button>
-      </div>
+      {fieldRows}
 
       <div className="journey-street-modes" role="group" aria-label="To and between stops">
         {STREET_MODES.map(({ mode, label, icon }) => (
@@ -632,39 +674,7 @@ export const JourneySearch: React.FC<JourneySearchProps> = ({ onSelectionChange,
         ))}
       </div>
 
-      {/* Autocomplete suggestions */}
-      {showSuggestions && (
-        <div className="journey-suggestions">
-          {activeField === 'from' && (
-            <button className="journey-suggestion current-loc" onClick={handleUseCurrentLocation}>
-              <LocateFixed size={15} style={{ color: 'var(--accent-blue)' }} />
-              <span className="journey-suggestion-name">
-                {geoStatus === 'locating' ? 'Locating…' : 'Use current location'}
-              </span>
-            </button>
-          )}
-          {suggestLoading && suggestions.length === 0 && (
-            <div className="journey-suggestion muted">
-              <Loader2 size={14} className="spin" /> Searching…
-            </div>
-          )}
-          {suggestions.map((s) => (
-            <button
-              key={s.id + s.lat + s.lon}
-              className="journey-suggestion"
-              onClick={() => handlePickSuggestion(activeField!, s)}
-            >
-              <MapPin size={14} style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
-              <span className="journey-suggestion-text">
-                <span className="journey-suggestion-name">{s.name}</span>
-                {s.locality && s.locality !== s.name && (
-                  <span className="journey-suggestion-locality">{s.locality}</span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {suggestionList}
 
       {/* Results */}
       {!showSuggestions && (

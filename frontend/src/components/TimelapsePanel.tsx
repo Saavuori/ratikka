@@ -1,9 +1,11 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { Pause, Play, Radio } from 'lucide-react';
-import { coverageMarks, REPLAY_SKIPS, REPLAY_SPEEDS, skipTarget } from '../lib/replay';
+import { REPLAY_SKIPS, REPLAY_SPEEDS, skipTarget } from '../lib/replay';
+import { formatAgo, formatCursor, replayNote } from '../lib/replayFormat';
 import type { ReplayDayCoverage } from '../types';
+import { TimelapseTrack } from './TimelapseTrack';
 
-interface TimelapsePanelProps {
+export interface TimelapsePanelProps {
   cursor: number;
   range: { from: number; to: number };
   playing: boolean;
@@ -17,36 +19,6 @@ interface TimelapsePanelProps {
   onToggle: () => void;
   onSpeed: (speed: number) => void;
   onExit: () => void;
-}
-
-const HELSINKI = 'Europe/Helsinki';
-
-/** The moment the scrubber is on, in the city's own time rather than the viewer's. */
-function formatCursor(ts: number): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: HELSINKI,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-    .format(new Date(ts * 1000))
-    // en-GB comma-separates the parts; the panel is tight and the reading is
-    // just as clear without them.
-    .replace(/,/g, '');
-}
-
-function formatAgo(ts: number, edge: number): string {
-  const seconds = Math.max(0, edge - ts);
-  if (seconds < 90) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 90) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 36) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
 }
 
 /**
@@ -74,7 +46,6 @@ export const TimelapsePanel: React.FC<TimelapsePanelProps> = ({
   onSpeed,
   onExit,
 }) => {
-  const marks = useMemo(() => coverageMarks(days, range), [days, range]);
   const skipButton = (skip: (typeof REPLAY_SKIPS)[number]) => {
     const target = skipTarget(cursor, skip.seconds, range);
     return (
@@ -95,13 +66,7 @@ export const TimelapsePanel: React.FC<TimelapsePanelProps> = ({
 
   // Only said when there is something to say. A permanent status line costs a
   // row of the map for a sentence nobody needs twice.
-  const note = error
-    ? error
-    : inGap
-      ? 'Nothing was recorded here — skip or drag on to find history.'
-      : loading
-        ? 'Loading history…'
-        : null;
+  const note = replayNote({ error, inGap, loading });
 
   return (
     <div className="timelapse-panel" role="group" aria-label="Timelapse playback">
@@ -151,28 +116,7 @@ export const TimelapsePanel: React.FC<TimelapsePanelProps> = ({
           <span className="timelapse-panel__ago">{formatAgo(cursor, range.to)}</span>
         </span>
 
-        {/* The scrubber, with the recorded stretches shaded behind it. */}
-        <div className="timelapse-panel__track">
-          <div className="timelapse-panel__coverage" aria-hidden="true">
-            {marks.map((mark) => (
-              <span
-                key={`${mark.left}-${mark.width}`}
-                className="timelapse-panel__covered"
-                style={{ left: `${mark.left}%`, width: `${Math.max(mark.width, 0.2)}%` }}
-              />
-            ))}
-          </div>
-          <input
-            type="range"
-            className="timelapse-panel__scrubber"
-            min={range.from}
-            max={range.to}
-            step={60}
-            value={Math.min(Math.max(cursor, range.from), range.to)}
-            onChange={(e) => onSeek(Number(e.target.value))}
-            aria-label={`Position in the last ${retentionDays} days of history, Helsinki time`}
-          />
-        </div>
+        <TimelapseTrack cursor={cursor} range={range} days={days} retentionDays={retentionDays} onSeek={onSeek} />
       </div>
 
       {note && <div className="timelapse-panel__status">{note}</div>}

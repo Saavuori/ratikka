@@ -1,7 +1,8 @@
 import React from 'react';
-import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Radio } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Radio } from 'lucide-react';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { usePanelSwipe } from '../hooks/usePanelSwipe';
+import { useSheetSwipe } from '../hooks/useSheetSwipe';
 import { getRouteColor, getModeAccent } from '../lib/routeColors';
 import { haversineMeters } from '../lib/geo';
 import {
@@ -146,6 +147,7 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
 }) => {
   const isMobile = useIsMobile();
   const swipe = usePanelSwipe('right', isCollapsed, onToggleCollapse);
+  const sheetSwipe = useSheetSwipe({ onDown: onToggleCollapse });
   const { granted, requesting, denied, silent } = splitByOutcome(activity);
   const isWarningLight = junction.properties.type === 'warning_light';
   const total = granted.length + requesting.length + denied.length + silent.length;
@@ -160,6 +162,70 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
       activity && activity.status !== 'norequest' ? activity.status : 'idle',
     );
 
+  const requests = total === 0 ? (
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', padding: '28px 12px', gap: '8px',
+        textAlign: 'center', color: '#94a3b8',
+      }}>
+        <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
+          {isWarningLight
+            ? 'Warning lights take no priority requests'
+            : 'No vehicle is asking this junction right now'}
+        </span>
+        <span style={{ fontSize: '0.65rem', lineHeight: 1.5, color: '#64748b' }}>
+          {isWarningLight
+            ? 'This is a pedestrian and cyclist warning light. Only signalised junctions negotiate priority with trams and buses.'
+            : 'Requests appear here as trams and buses come up on the crossing. Nothing is published about the signal’s own aspect — only what vehicles ask of it and what comes back.'}
+        </span>
+      </div>
+    ) : (
+      <>
+        <Section title="Priority granted" color={SIGNAL_GREEN} vehicles={granted}
+          junction={junction} onSelect={onSelectVehicle} />
+        <Section title="Requesting" color={SIGNAL_AMBER} vehicles={requesting}
+          junction={junction} onSelect={onSelectVehicle} />
+        <Section title="Refused" color={SIGNAL_RED} vehicles={denied}
+          junction={junction} onSelect={onSelectVehicle} />
+        <Section title="Not requesting" color="#94a3b8" vehicles={silent}
+          junction={junction} onSelect={onSelectVehicle} />
+
+        <p style={{
+          margin: 0, fontSize: '0.6rem', lineHeight: 1.5, color: '#64748b',
+        }}>
+          &ldquo;Granted&rdquo; is the junction acknowledging the request, not a green
+          light showing: HFP publishes the negotiation, never the aspect. Pick a
+          line to open that vehicle.
+        </p>
+      </>
+    );
+
+  if (isMobile) {
+    return (
+      <section
+        className={`glass-panel detail-popup m-sheet ${isCollapsed ? 'collapsed' : ''}`}
+        aria-label={junction.properties.junction || 'Signalised junction'}
+        inert={isCollapsed}
+      >
+        <div className="m-sheet__grip" {...sheetSwipe}>
+          <div className="sheet-handle" onClick={onToggleCollapse} />
+          <div className="m-sheet__head">
+            <div className="m-sheet__title">
+              <h2>{junction.properties.junction || 'Signalised junction'}</h2>
+              <p>{isWarningLight ? 'Warning light' : 'Traffic lights'}</p>
+            </div>
+            <button type="button" className="sheet-icon-button" aria-label="Close junction" onClick={onClose}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="m-sheet__body">
+          <div className="sheet-technical">{requests}</div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       className={`glass-panel detail-popup ${isCollapsed ? 'collapsed' : ''}`}
@@ -167,8 +233,6 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
       {...swipe}
       onClick={() => { if (isCollapsed) onToggleCollapse(); }}
     >
-      <div className="sheet-handle" onClick={() => !isCollapsed && onToggleCollapse()} />
-
       <button
         className="detail-toggle-tab"
         onClick={onToggleCollapse}
@@ -176,9 +240,6 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
       >
         <span className="icon-desktop">
           {isCollapsed ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-        </span>
-        <span className="icon-mobile">
-          {isCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </span>
       </button>
 
@@ -218,7 +279,7 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
               }}
               aria-label="Collapse panel"
             >
-              {isMobile ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <ChevronRight size={16} />
             </button>
           )}
           <button onClick={onClose} className="close-btn">
@@ -240,43 +301,7 @@ export const TrafficLightPopup: React.FC<TrafficLightPopupProps> = ({
           Priority requests (HFP tlr/tla)
         </div>
 
-        {total === 0 ? (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            justifyContent: 'center', padding: '28px 12px', gap: '8px',
-            textAlign: 'center', color: '#94a3b8',
-          }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-              {isWarningLight
-                ? 'Warning lights take no priority requests'
-                : 'No vehicle is asking this junction right now'}
-            </span>
-            <span style={{ fontSize: '0.65rem', lineHeight: 1.5, color: '#64748b' }}>
-              {isWarningLight
-                ? 'This is a pedestrian and cyclist warning light. Only signalised junctions negotiate priority with trams and buses.'
-                : 'Requests appear here as trams and buses come up on the crossing. Nothing is published about the signal’s own aspect — only what vehicles ask of it and what comes back.'}
-            </span>
-          </div>
-        ) : (
-          <>
-            <Section title="Priority granted" color={SIGNAL_GREEN} vehicles={granted}
-              junction={junction} onSelect={onSelectVehicle} />
-            <Section title="Requesting" color={SIGNAL_AMBER} vehicles={requesting}
-              junction={junction} onSelect={onSelectVehicle} />
-            <Section title="Refused" color={SIGNAL_RED} vehicles={denied}
-              junction={junction} onSelect={onSelectVehicle} />
-            <Section title="Not requesting" color="#94a3b8" vehicles={silent}
-              junction={junction} onSelect={onSelectVehicle} />
-
-            <p style={{
-              margin: 0, fontSize: '0.6rem', lineHeight: 1.5, color: '#64748b',
-            }}>
-              &ldquo;Granted&rdquo; is the junction acknowledging the request, not a green
-              light showing: HFP publishes the negotiation, never the aspect. Pick a
-              line to open that vehicle.
-            </p>
-          </>
-        )}
+        {requests}
       </div>
     </div>
   );
