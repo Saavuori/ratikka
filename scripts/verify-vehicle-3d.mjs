@@ -68,6 +68,14 @@ await trackBundle.write({ dir: outDir, format: 'esm', entryFileNames: 'railTrack
 await trackBundle.close();
 const trackSource = fs.readFileSync(path.join(outDir, 'railTracks.mjs'), 'utf8');
 
+const geoBundle = await rolldown({
+  input: path.join(FRONTEND, 'src', 'lib', 'geo.ts'),
+  logLevel: 'silent',
+});
+await geoBundle.write({ dir: outDir, format: 'esm', entryFileNames: 'geo.mjs' });
+await geoBundle.close();
+const geoSource = fs.readFileSync(path.join(outDir, 'geo.mjs'), 'utf8');
+
 // MapLibre 6 ships ESM only and spawns its worker from a URL relative to its own
 // module, so it has to be served rather than inlined.
 const server = http.createServer((req, res) => {
@@ -92,6 +100,11 @@ const server = http.createServer((req, res) => {
     res.end(trackSource);
     return;
   }
+  if (urlPath === '/geo.mjs') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript' });
+    res.end(geoSource);
+    return;
+  }
   res.writeHead(200, { 'Content-Type': 'text/html' });
   res.end(
     '<!doctype html><meta charset="utf-8">' +
@@ -101,7 +114,8 @@ const server = http.createServer((req, res) => {
     "import * as maplibregl from '/dist/maplibre-gl.mjs';" +
     "import * as vehicleModels from '/vehicleModels.mjs';" +
     "import * as railTracks from '/railTracks.mjs';" +
-    'window.maplibregl = maplibregl; window.vehicleModels = vehicleModels; window.railTracks = railTracks;' +
+    "import * as geo from '/geo.mjs';" +
+    'window.maplibregl = maplibregl; window.vehicleModels = vehicleModels; window.railTracks = railTracks; window.geo = geo;' +
     '</script>'
   );
 });
@@ -117,7 +131,7 @@ const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForFunction(
-  () => !!window.maplibregl && !!window.vehicleModels && !!window.railTracks,
+  () => !!window.maplibregl && !!window.vehicleModels && !!window.railTracks && !!window.geo,
   null,
   { timeout: 20000 }
 );
@@ -132,7 +146,8 @@ const CENTER = [24.94, 60.17];
 const render = ({ mode, hdg = 90, zoom = 17, pitch = 0, doorsOpen = false, doorProgress, braking = false, flat = false, focus, capture = false, onCorner = false, occupancy = null, hue = null }) =>
   page.evaluate(
     async ({ mode, hdg, zoom, pitch, doorsOpen, doorProgress, braking, flat, focus, capture, center, minZoom, onCorner, occupancy, hue }) => {
-      const { vehicleExtrusionCollection, VEHICLE_3D_FADE_IN, vehicleModel, FERRY_MODEL, offsetMeters } = window.vehicleModels;
+      const { vehicleExtrusionCollection, VEHICLE_3D_FADE_IN, vehicleModel, FERRY_MODEL } = window.vehicleModels;
+      const { offsetMeters } = window.geo;
       const model = mode === 'ferry'
         ? { sections: [FERRY_MODEL.hull] }
         : vehicleModel(mode);

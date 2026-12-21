@@ -331,8 +331,13 @@
 }
 .map-sheet-foot .version-badge {
   position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
   margin-left: auto;
-  padding: 10px 0;
+  padding: 0;
   border: 0;
   background: none;
   box-shadow: none;

@@ -58,7 +58,8 @@ const bundle = await rolldown({
 await bundle.write({ dir: outDir, format: 'iife', entryFileNames: 'badge.js' });
 await bundle.close();
 const script = fs.readFileSync(path.join(outDir, 'badge.js'), 'utf8');
-const css = fs.readFileSync(path.join(FRONTEND, 'src', 'index.css'), 'utf8');
+const css = ['index.css', 'components/mobile.css']
+  .map((file) => fs.readFileSync(path.join(FRONTEND, 'src', file), 'utf8')).join('\n');
 
 const server = http.createServer((req, res) => {
   const urlPath = req.url.split('?')[0];
@@ -81,7 +82,9 @@ const server = http.createServer((req, res) => {
     `<!doctype html><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1.0">` +
     `<style>${css}</style>` +
+    // A phone keeps the badge in the foot of its Map sheet.
     '<div class="dashboard-container"><div id="root"></div></div>' +
+    '<script>if (innerWidth <= 768) document.getElementById("root").className = "map-sheet-foot"</script>' +
     // React reads process.env.NODE_ENV, which nothing defines in a bare page.
     '<script>window.process={env:{NODE_ENV:"production"}}</script>' +
     '<script src="/badge.js"></script>'
