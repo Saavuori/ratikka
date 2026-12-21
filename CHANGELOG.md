@@ -2,33 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
-## [v1.6.0] - 2026-12-21
+## [v1.3.1] - 2026-12-21
 
-### Changed
-- **Journeys planned from the bottom of the phone screen.** "Where to?" now opens a sheet with just the two places. Once both are set, the routes are listed below the map, each with its lines, when to leave, when it arrives and how long it takes. Tap one and the sheet folds to that route. Boarding stops, platforms, transfers and alerts are behind "Stops and transfers", and a short note on the route says when something is wrong with it. The map frames the route in the space above the sheet.
-- **"Get off here" and ride-along are part of the bottom bar on phones.** They no longer float on cards over the map. When your stop is next, the notice also shows at the top of an open route, stop or vehicle sheet, where it used to be hidden.
-- **Larger replay controls on phones.** The replay of past days now uses the bottom bar: the time, the scrubber, play and ten minutes either way. Speeds and longer skips are one tap away. A vehicle you pick shows in the same bar instead of on a card at the top.
-- **Traffic light details use the same sheet as stops and vehicles on phones.** The text is larger and the sheet can be pulled down.
-
-### Removed
-- **Line spacing is no longer in the phone's Map sheet.** A vehicle's own sheet still shows it, under "Speed, doors and diagnostics". Desktop is unchanged.
-
----
-
-## [v1.5.0] - 2026-12-21
-
-### Changed
-- **One sheet for a vehicle on phones.** The card at the top of the map and the details panel at the bottom are now a single sheet. Pick a vehicle and it shows the line, where it is going, how late it is, the next stop and a Follow button. Pull it up, or tap the next stop, for every stop still to come with the minutes to each. Stops already passed are one tap away. Alerts take one line until you tap it. Speed, doors, spacing and diagnostics have moved behind a link at the bottom of the sheet, with larger text. Desktop keeps its card and panel, and the timelapse on phones keeps the card.
-- **Sheets can be pulled.** On phones the stop and vehicle sheets can be pulled down by their top edge to put them away, and the vehicle bar pulled up to open it.
-- **Stop times no longer depend on the phone's time zone.** The minutes to a vehicle's next stop in the new sheet are counted on Helsinki time.
-
----
-
-## [v1.4.0] - 2026-12-21
-
-### Changed
-- **A shorter stop screen on phones.** Each departure is now one row: the line, the destination and the minutes. A note appears only when it matters: how late it is, that it is cancelled, or that the time comes from the timetable alone. Departures more than an hour away show the clock time. The next departure is no longer shown twice, and the repeated "Live prediction" and "On time" labels, the seconds and the row of line numbers are gone. Alerts take one line until you tap it, and a star saves the stop. "Catch the next one" still opens the countdown card with the walking time. Desktop keeps its panel.
-- **The stop you open stays in view.** On phones the map moves so the stop sits above the sheet instead of behind it. The sheet is also lower, which leaves more of the map visible.
+### Fixed
+- **The version number in the phone's Map sheet is easy to tap again.** Its touch target had become too small in v1.3.0.
 
 ---
 
@@ -38,8 +15,20 @@ All notable changes to this project will be documented in this file.
 - **A home bar on phones that answers the usual question first.** The bottom of the map now holds one bar: the "Where to?" search and the next two departures from your stop, with any delay. Your stop is the nearest one if you have already allowed location, and otherwise your first saved stop. The app never asks for your location just to fill the bar. Tap a departure to open the stop, or "Other stops" for the full departures panel. With no stop to show, the bar offers "Departures from a stop" instead.
 
 ### Changed
-- **One Map button on phones instead of two columns of toggles.** Vehicle modes, lines, map style, route lines, rain, 3D, line spacing and replay of past days are now together in one Map sheet, opened from a single button in the top-right corner. The Lines/Details bar at the bottom is gone. When you close the details of a selected stop or vehicle, a short bar with its name stays at the bottom and brings them back. Desktop keeps its layout.
+- **One Map button on phones instead of two columns of toggles.** Vehicle modes, lines, map style, route lines, rain, 3D and replay of past days are now together in one Map sheet, opened from a single button in the top-right corner. The Lines/Details bar at the bottom is gone. When you close the details of a selected stop or vehicle, a short bar with its name stays at the bottom and brings them back. Desktop keeps its layout.
 - **Panels on phones open from the bottom.** The departures panel is now a bottom sheet like the others, and all sheets have a solid background, so the map no longer shows through the text.
+- **A shorter stop screen on phones.** Each departure is now one row: the line, the destination and the minutes. A note appears only when it matters: how late it is, that it is cancelled, or that the time comes from the timetable alone. Departures more than an hour away show the clock time. The next departure is no longer shown twice, and the repeated "Live prediction" and "On time" labels, the seconds and the row of line numbers are gone. Alerts take one line until you tap it, and a star saves the stop. "Catch the next one" still opens the countdown card with the walking time. Desktop keeps its panel.
+- **The stop you open stays in view.** On phones the map moves so the stop sits above the sheet instead of behind it. The sheet is also lower, which leaves more of the map visible.
+- **One sheet for a vehicle on phones.** The card at the top of the map and the details panel at the bottom are now a single sheet. Pick a vehicle and it shows the line, where it is going, how late it is, the next stop and a Follow button. Pull it up, or tap the next stop, for every stop still to come with the minutes to each. Stops already passed are one tap away. Alerts take one line until you tap it. Speed, doors, spacing and diagnostics have moved behind a link at the bottom of the sheet, with larger text. Desktop keeps its card and panel.
+- **Sheets can be pulled.** On phones the stop and vehicle sheets can be pulled down by their top edge to put them away, and the vehicle bar pulled up to open it.
+- **Stop times no longer depend on the phone's time zone.** The minutes to a vehicle's next stop in the new sheet are counted on Helsinki time.
+- **Journeys planned from the bottom of the phone screen.** "Where to?" now opens a sheet with just the two places. Once both are set, the routes are listed below the map, each with its lines, when to leave, when it arrives and how long it takes. Tap one and the sheet folds to that route. Boarding stops, platforms, transfers and alerts are behind "Stops and transfers", and a short note on the route says when something is wrong with it. The map frames the route in the space above the sheet.
+- **"Get off here" and ride-along are part of the bottom bar on phones.** They no longer float on cards over the map. When your stop is next, the notice also shows at the top of an open route, stop or vehicle sheet, where it used to be hidden.
+- **Larger replay controls on phones.** The replay of past days now uses the bottom bar: the time, the scrubber, play and ten minutes either way. Speeds and longer skips are one tap away. A vehicle you pick shows in the same bar instead of on a card at the top.
+- **Traffic light details use the same sheet as stops and vehicles on phones.** The text is larger and the sheet can be pulled down.
+
+### Removed
+- **Line spacing is no longer in the phone's Map sheet.** A vehicle's own sheet still shows it, under "Speed, doors and diagnostics". Desktop is unchanged.
 
 ### Fixed
 - **White text on white panels in the light theme.** A vehicle's destination, alert titles, the selected tab and the traffic light details were drawn in near-white whatever the theme, so in the light theme they could not be seen. The walking-time verdicts, such as "Run for it", are also dark enough to read on phones.
