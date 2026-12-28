@@ -121,7 +121,7 @@ null on 52.8% of vp readings; where the payload did name a stop it matched the
 topic every time, because a vehicle that has not yet pulled away from a stop is
 both at it and heading for it.
 | `tst` | `string` | ISO 8601 timestamp | Freshness check |
-| `start` | `string` | Trip start time (`"HH:MM"`) | Trip identification |
+| `start` | `string` | Trip start time on the clock (`"HH:MM"`). Converted on ingestion to GTFS time, which counts past 24 after midnight: `00:45` becomes `24:45` | Trip identification |
 | `oday` | `string` | Operating day (`"YYYY-MM-DD"`) | Trip identification |
 | `dir` | `string` | Direction ID (`"1"` or `"2"`) | Trip identification |
 | `occu` | `int?` | Passenger load, 0–100. A real measurement on the **ferry** only; every road and rail vehicle sends a constant `0`, so on those modes it is a schema placeholder and is not drawn as an occupancy anywhere. | Ferry load gauge (marker, 3D body, schematic, popup meter) |
@@ -135,6 +135,8 @@ HSL:{route}_{oday}_{weekday}_{dir}_{start}
 ```
 
 Example: `HSL:1009_20260615_Su_1_0915`
+
+A trip that leaves after midnight still belongs to the previous operating day, so `{start}` counts past 24: `00:45` is `2445`.
 
 > **Note**: This format may need runtime verification. The Routing API's `trip(id:)` query accepts the GTFS trip ID.
 
