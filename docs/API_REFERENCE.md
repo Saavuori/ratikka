@@ -24,6 +24,7 @@
   - [REST — Timelapse](#rest--timelapse)
   - [REST — Health Check](#rest--health-check)
   - [REST — Version Info](#rest--version-info)
+  - [REST — Other Endpoints](#rest--other-endpoints)
 
 ---
 
@@ -1108,3 +1109,13 @@ eight bytes are read per rejected reading and nothing is decoded.
   "git_sha": "abc123f"
 }
 ```
+
+---
+
+### REST — Other Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/alerts` | Active HSL service disruptions, as `{ "alerts": [...] }` |
+| `GET` | `/api/v1/config` | Map keys for the browser: Digitransit, and the National Land Survey key for the aerial map (empty when not set) |
+| `GET` | `/metrics` | Prometheus metrics |
