@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.3.2] - 2026-12-29
+
+### Fixed
+- **Vehicles that leave after midnight show their route and stops again.** Their details stayed at "Loading route…" or "Could not load the stops" because the app looked for a 00:45 departure where the timetable says 24:45. A planned journey also finds its vehicle on the map after midnight now.
+
+---
+
 ## [v1.3.1] - 2026-12-21
 
 ### Fixed

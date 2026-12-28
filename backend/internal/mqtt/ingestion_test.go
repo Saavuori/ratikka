@@ -726,3 +726,64 @@ func TestIngestionWorker_DoesNotArchiveUnrecordedModes(t *testing.T) {
 		t.Fatalf("a bus was archived: %+v", res.Samples)
 	}
 }
+
+func TestServiceDayStart(t *testing.T) {
+	at := func(value string) int64 {
+		ts, err := time.ParseInLocation("2006-01-02 15:04", value, replay.Helsinki)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ts.Unix()
+	}
+	tests := []struct {
+		name, oday, start string
+		ts                int64
+		want              string
+	}{
+		{"daytime", "2026-12-28", "16:00", at("2026-12-28 16:20"), "16:00"},
+		{"after midnight", "2026-12-28", "00:45", at("2026-12-29 01:05"), "24:45"},
+		{"after midnight, waiting to leave before it", "2026-12-28", "00:05", at("2026-12-28 23:55"), "24:05"},
+		{"left before midnight, still running after it", "2026-12-28", "23:50", at("2026-12-29 00:20"), "23:50"},
+		{"end of the operating day", "2026-12-28", "04:10", at("2026-12-29 04:15"), "28:10"},
+		{"first departure of its own day", "2026-12-29", "04:40", at("2026-12-29 04:45"), "04:40"},
+		{"clocks go back", "2026-10-24", "03:30", at("2026-10-25 03:40"), "27:30"},
+		{"timestamp from another day altogether", "2026-06-15", "00:45", at("2026-12-29 01:05"), "00:45"},
+		{"unreadable start", "2026-12-28", "soon", at("2026-12-29 01:05"), "soon"},
+		{"unreadable day", "", "00:45", at("2026-12-29 01:05"), "00:45"},
+	}
+	for _, tc := range tests {
+		if got := serviceDayStart(tc.oday, tc.start, tc.ts); got != tc.want {
+			t.Errorf("%s: serviceDayStart(%q, %q) = %q; expected %q", tc.name, tc.oday, tc.start, got, tc.want)
+		}
+	}
+}
+
+// The reported bug: every tram that left after midnight carried a trip ID the
+// routing API does not know, so its panel never got past "Loading route…".
+func TestIngestionWorker_AfterMidnightTripID(t *testing.T) {
+	memCache := cache.NewMemoryCache()
+	worker := NewIngestionWorker("tcp://localhost:1883", memCache)
+	ts := time.Date(2026, 12, 29, 1, 5, 0, 0, replay.Helsinki).Unix()
+	worker.handleMessage(nil, &mockMessage{
+		topic: "/hfp/v2/journey/ongoing/vp/tram/0040/00420/1003/2/Kuusitie/00:45/1020447/5/60;24/19/73/44",
+		payload: []byte(fmt.Sprintf(`{"VP":{"desi":"3","dir":"2","oper":40,"veh":420,"tsi":%d,"spd":4,"hdg":10,`+
+			`"lat":60.17,"long":24.94,"oday":"2026-12-28","start":"00:45","route":"1003"}}`, ts)),
+	})
+
+	positions, err := memCache.GetAllPositions(context.Background())
+	if err != nil || len(positions) != 1 {
+		t.Fatalf("expected one position, got %d (err %v)", len(positions), err)
+	}
+	for _, raw := range positions {
+		var pos VehiclePosition
+		if err := json.Unmarshal(raw, &pos); err != nil {
+			t.Fatal(err)
+		}
+		if want := "HSL:1003_20261228_Mo_2_2445"; pos.TripId != want {
+			t.Errorf("TripId = %q; expected %q", pos.TripId, want)
+		}
+		if pos.Start != "24:45" || pos.Oday != "2026-12-28" {
+			t.Errorf("Start, Oday = %q, %q; expected 24:45 on 2026-12-28", pos.Start, pos.Oday)
+		}
+	}
+}

@@ -429,15 +429,18 @@ func (w *IngestionWorker) handleMessage(client mqtt.Client, msg mqtt.Message) {
 		}
 	}
 
-	tripId := ""
-	if vp.Route != "" && vp.Oday != "" && vp.Dir != "" && vp.Start != "" {
-		tripId = constructGTFSTripID(vp.Route, vp.Oday, vp.Dir, vp.Start)
-	}
-
 	// A missing/zero HFP timestamp would make the stale-vehicle sweeper purge
 	// this live vehicle immediately; fall back to ingestion time.
 	if vp.Tsi == 0 {
 		vp.Tsi = time.Now().Unix()
+	}
+
+	// Everything downstream identifies a journey by its GTFS start time.
+	vp.Start = serviceDayStart(vp.Oday, vp.Start, vp.Tsi)
+
+	tripId := ""
+	if vp.Route != "" && vp.Oday != "" && vp.Dir != "" && vp.Start != "" {
+		tripId = constructGTFSTripID(vp.Route, vp.Oday, vp.Dir, vp.Start)
 	}
 
 	routeLabel := vp.Route
@@ -684,6 +687,31 @@ func normalizeDelay(dl int) int {
 // tram that made it.
 func vehicleKey(operator string, veh int) string {
 	return fmt.Sprintf("%s-%d", operator, veh)
+}
+
+// serviceDayWindow is how far from its start a journey's reading may be for the
+// start to be taken as an after-midnight one. Longer than any journey, and well
+// short of the 24 hours that separate the two possible answers.
+const serviceDayWindow = 6 * time.Hour
+
+// serviceDayStart turns HFP's start time into GTFS's. HFP gives the time on the
+// clock, GTFS counts on from the operating day: a tram leaving at 00:45 on the
+// night of the 28th is "00:45" with oday 28 in the feed, and "24:45" in the
+// timetable.
+//
+// The clock alone cannot tell the two apart, since the operating day ends at an
+// hour when the next one's first departures are near. The reading's own time
+// can: a start is after midnight when that is the one the vehicle is close to.
+func serviceDayStart(oday, start string, ts int64) string {
+	leaves, err := time.ParseInLocation("2006-01-02 15:04", oday+" "+start, replay.Helsinki)
+	if err != nil {
+		return start
+	}
+	offset := time.Unix(ts, 0).Sub(leaves.AddDate(0, 0, 1))
+	if offset < -serviceDayWindow || offset > serviceDayWindow {
+		return start
+	}
+	return fmt.Sprintf("%02d:%02d", leaves.Hour()+24, leaves.Minute())
 }
 
 func constructGTFSTripID(route, oday, dir, start string) string {
